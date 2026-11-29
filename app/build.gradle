@@ -20,12 +20,14 @@ apply from: "../gradle/versioning.gradle"
  * Helper function to securely fetch passwords from the system keyring (KDE Wallet / GNOME Keyring)
  * via the 'secret-tool' utility.
  */
-static def fetchSecretFromKeyring(String credentialName) {
+def fetchSecretFromKeyring(String credentialName) {
     try {
-        def process = ["secret-tool", "lookup", "project", "pipup", "credential", credentialName].execute()
-        process.waitFor()
-        if (process.exitValue() == 0) {
-            return process.text.trim()
+        def execOutput = providers.exec {
+            commandLine 'secret-tool', 'lookup', 'project', 'pipup', 'credential', credentialName
+            ignoreExitValue = true
+        }
+        if (execOutput.result.get().exitValue == 0) {
+            return execOutput.standardOutput.asText.get().trim()
         }
     } catch (Exception ignored) {
         // secret-tool is likely not installed or fails (e.g. on Windows or CI server)
@@ -152,9 +154,9 @@ android {
 
         profiling {
             initWith release
-            debuggable false
+            debuggable = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'profiling-rules.pro'
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
             matchingFallbacks = ['release']
         }
     }
