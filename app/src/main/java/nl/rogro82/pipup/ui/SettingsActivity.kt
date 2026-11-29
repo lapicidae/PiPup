@@ -435,11 +435,8 @@ class SettingsActivity : AppCompatActivity() {
         view.setOnFocusChangeListener { v, hasFocus ->
             if (hasFocus) {
                 (v.parent.parent as? ScrollView)?.let { scroll ->
-                    val rect = Rect()
-                    v.getDrawingRect(rect)
-                    scroll.offsetDescendantRectToMyCoords(v, rect)
-                    val pivotY = scroll.height * 0.3f
-                    scroll.smoothScrollTo(0, (rect.top - pivotY).toInt().coerceAtLeast(0))
+                    val targetY = SettingsPreviewController.computePivotScrollY(scroll, v) ?: return@let
+                    scroll.smoothScrollTo(0, targetY)
                 }
 
                 previewController.setIconVisible(false)
@@ -627,17 +624,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun scrollSubmenuToPivot(v: View) {
         // Gold Standard: Smooth Focus Centering (Pivot Scrolling)
         val scroll = binding.settingsScroll
-        val viewportHeight = scroll.height
-        if (viewportHeight <= 0) return
-
-        val rect = Rect()
-        v.getDrawingRect(rect)
-        scroll.offsetDescendantRectToMyCoords(v, rect)
-
-        val pivotY = viewportHeight * PIVOT_SCROLL_RATIO
-        val targetScrollY = (rect.top - pivotY).toInt()
-        val maxScroll = (binding.submenuContainer.height - viewportHeight).coerceAtLeast(0)
-        scroll.smoothScrollTo(0, targetScrollY.coerceIn(0, maxScroll))
+        val targetScrollY = SettingsPreviewController.computePivotScrollY(scroll, v) ?: return
+        scroll.smoothScrollTo(0, targetScrollY)
     }
 
     /**
@@ -682,7 +670,6 @@ class SettingsActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_NAV_ID = "${PiPupApp.APP_PACKAGE}.extra.NAV_ID"
         private const val POST_RESUME_FOCUS_DELAY_MS = 300L
-        private const val PIVOT_SCROLL_RATIO = 0.3f
 
         private val NAV_STUB_IDS = mapOf(
             R.id.nav_item_general to R.id.stub_general,

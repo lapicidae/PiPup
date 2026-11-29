@@ -2,11 +2,13 @@ package nl.rogro82.pipup.ui
 
 import android.graphics.Bitmap
 import android.graphics.Paint
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ScrollView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.applyCanvas
 import androidx.core.graphics.createBitmap
@@ -156,6 +158,7 @@ internal class SettingsPreviewController(
         private const val PREVIEW_MARGIN_DP = 10
         private const val PREVIEW_TOP_MARGIN_DP = 40
         private const val SCREEN_LOCATION_COORDS = 2
+        private const val PIVOT_SCROLL_RATIO = 0.3f
         private const val PREVIEW_FLIP_THRESHOLD = 0.6
         private const val PREVIEW_PLACEHOLDER_WIDTH = 320
         private const val PREVIEW_PLACEHOLDER_HEIGHT = 180
@@ -169,19 +172,20 @@ internal class SettingsPreviewController(
         val ICON_PREVIEW_VIEW_IDS = setOf(R.id.spinner_icon_position, R.id.seekbar_icon_width)
 
         /**
+         * Computes the pivot-centered target `scrollY` for [focusedView] inside [scrollView], or
+         * null if [scrollView] has no content or has not been laid out yet.
+         */
+        fun computePivotScrollY(scrollView: ScrollView, focusedView: View): Int? =
+            computePivotLayout(scrollView, focusedView)?.second
+
+        /**
          * Positions [popup] in the bottom-right corner by default, flipping to top-right when
-         * [focusedView] lies in the lower 40% of the screen (`y > 60%`).
+         * [focusedView] rests in the lower 40% of the viewport (`y > 60%`) after pivot scrolling.
          */
         fun applyPosition(popup: View, focusedView: View?) {
             val params = popup.layoutParams as? FrameLayout.LayoutParams ?: return
             val metrics = popup.resources.displayMetrics
-            val shouldBeAtTop = if (focusedView != null) {
-                val location = IntArray(SCREEN_LOCATION_COORDS)
-                focusedView.getLocationOnScreen(location)
-                location[1] > metrics.heightPixels * PREVIEW_FLIP_THRESHOLD
-            } else {
-                false
-            }
+            val shouldBeAtTop = focusedView != null && isInLowerZone(focusedView, metrics.heightPixels)
             val newGravity = (if (shouldBeAtTop) Gravity.TOP else Gravity.BOTTOM) or Gravity.END
             val marginSide = (metrics.density * PREVIEW_MARGIN_DP).toInt()
             val marginTop = if (shouldBeAtTop) (metrics.density * PREVIEW_TOP_MARGIN_DP).toInt() else 0
@@ -195,6 +199,41 @@ internal class SettingsPreviewController(
                 params.setMargins(0, marginTop, marginSide, marginBottom)
                 popup.layoutParams = params
             }
+        }
+
+        private fun isInLowerZone(focusedView: View, screenHeightPx: Int): Boolean {
+            val scrollView = findAncestorScrollView(focusedView)
+            return if (scrollView != null) {
+                val layout = computePivotLayout(scrollView, focusedView)
+                layout != null && (layout.first - layout.second) > scrollView.height * PREVIEW_FLIP_THRESHOLD
+            } else {
+                val location = IntArray(SCREEN_LOCATION_COORDS)
+                focusedView.getLocationOnScreen(location)
+                location[1] > screenHeightPx * PREVIEW_FLIP_THRESHOLD
+            }
+        }
+
+        private fun computePivotLayout(scrollView: ScrollView, focusedView: View): Pair<Int, Int>? {
+            val viewportHeight = scrollView.height
+            val content = scrollView.getChildAt(0)
+            if (viewportHeight <= 0 || content == null) return null
+
+            val rect = Rect()
+            focusedView.getDrawingRect(rect)
+            scrollView.offsetDescendantRectToMyCoords(focusedView, rect)
+
+            val targetScrollY = (rect.top - viewportHeight * PIVOT_SCROLL_RATIO).toInt()
+            val maxScroll = (content.height - viewportHeight).coerceAtLeast(0)
+            return rect.top to targetScrollY.coerceIn(0, maxScroll)
+        }
+
+        private fun findAncestorScrollView(view: View): ScrollView? {
+            var current = view.parent
+            while (current is View) {
+                if (current is ScrollView) return current
+                current = current.parent
+            }
+            return null
         }
     }
 }
