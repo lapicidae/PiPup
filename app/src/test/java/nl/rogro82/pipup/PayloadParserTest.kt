@@ -161,6 +161,11 @@ class PayloadParserTest {
 
         val fallback = PopupProps.parseStackDirection("invalid_string")
         assertEquals(PopupProps.StackDirection.VERTICAL, fallback)
+
+        assertEquals("vertical", PopupProps.StackDirection.parse("VERTICAL"))
+        assertEquals("horizontal", PopupProps.StackDirection.parse("  Horizontal  "))
+        assertNull(PopupProps.StackDirection.parse("invalid_string"))
+        assertNull(PopupProps.StackDirection.parse(null))
     }
 
     @Test

@@ -225,8 +225,7 @@ class PayloadParser(private val context: Context) {
         icon = PopupProps.Icon.parse(parms.firstVal("icon")),
         iconPosition = PopupProps.parseIconPosition(parms.firstVal("iconPosition")),
         iconWidth = PopupProps.parseIconWidth(parms.firstVal("iconWidth")),
-        stack = parms.firstVal("stack")?.trim()?.lowercase()
-            ?.takeIf { it == "vertical" || it == "horizontal" },
+        stack = PopupProps.StackDirection.parse(parms.firstVal("stack")),
         mediaFullBleed = parms.firstVal("mediaFullBleed")?.toBooleanStrictOrNull(),
         liveBadge = parms.firstVal("liveBadge")?.toBooleanStrictOrNull(),
         liveBadgeColor = parms.firstVal("liveBadgeColor"),

@@ -1,11 +1,13 @@
 package nl.rogro82.pipup.core.modules
 
+import android.content.Context
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import nl.rogro82.pipup.AppSettings
 import nl.rogro82.pipup.Json
 import nl.rogro82.pipup.Permissions
 import nl.rogro82.pipup.PiPupApp
@@ -36,7 +38,7 @@ class SystemModule : PiPupModule {
             NanoHTTPD.newFixedLengthResponse(status, "application/json", Json.writeValueAsString(payload))
 
         private fun parseNotifyPayload(
-            context: android.content.Context,
+            context: Context,
             session: NanoHTTPD.IHTTPSession,
         ): Pair<PopupProps?, NanoHTTPD.Response?> {
             return try {
@@ -60,7 +62,7 @@ class SystemModule : PiPupModule {
         }
 
         private fun resolveFixTarget(
-            context: android.content.Context,
+            context: Context,
             requested: String?,
         ): Pair<String?, NanoHTTPD.Response?> = when (requested) {
             null, "", "app", "status" -> null to null
@@ -84,7 +86,7 @@ class SystemModule : PiPupModule {
         }
 
         private fun checkFixPreconditions(
-            context: android.content.Context,
+            context: Context,
             key: String?,
         ): NanoHTTPD.Response? = when {
             key != null && Permissions.opBlocked(context, key) -> jsonResponse(
@@ -223,8 +225,8 @@ class SystemModule : PiPupModule {
     }
 
     private fun enforceMediaModulePolicy(
-        context: android.content.Context,
-        settings: nl.rogro82.pipup.AppSettings,
+        context: Context,
+        settings: AppSettings,
         props: PopupProps,
     ): NanoHTTPD.Response? {
         val isRichMedia = props.media is PopupProps.Media.Web || props.media is PopupProps.Media.Whep

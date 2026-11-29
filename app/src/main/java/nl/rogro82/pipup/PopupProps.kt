@@ -324,8 +324,7 @@ data class PopupProps(
             buttonCornerRadius = JsonFields.optNullableFloat(j, "buttonCornerRadius")
                 ?.coerceIn(0f, BUTTON_CORNER_RADIUS_MAX_DP),
             buttonsInline = j.optBoolean("buttonsInline", false),
-            stack = JsonFields.optNullableString(j, "stack")?.trim()?.lowercase()
-                ?.takeIf { it == "vertical" || it == "horizontal" },
+            stack = StackDirection.parse(JsonFields.optNullableString(j, "stack")),
             liveBadge = JsonFields.optNullableBoolean(j, "liveBadge"),
             liveBadgeColor = JsonFields.optNullableString(j, "liveBadgeColor"),
             liveBadgePosition = JsonFields.optNullableString(j, "liveBadgePosition"),
@@ -524,9 +523,8 @@ data class PopupProps(
         /**
          * Parses a raw stack direction string ("horizontal" or "vertical") into a [StackDirection].
          */
-        fun parseStackDirection(raw: String?): StackDirection {
-            return if (raw?.trim()?.lowercase() == "horizontal") StackDirection.HORIZONTAL else StackDirection.VERTICAL
-        }
+        fun parseStackDirection(raw: String?): StackDirection =
+            StackDirection.fromRaw(raw) ?: StackDirection.VERTICAL
 
         /**
          * Reads the primary `"animation"` key (falling back to legacy `"animationType"`)
@@ -875,7 +873,19 @@ data class PopupProps(
      * Stacking growth axis for multiple popups at the same position.
      */
     enum class StackDirection {
-        VERTICAL, HORIZONTAL
+        VERTICAL, HORIZONTAL;
+
+        /** Parsing helpers for raw stack axis strings. */
+        companion object {
+            /** Resolves a raw stack axis string to its [StackDirection], or null if unset/invalid. */
+            fun fromRaw(raw: String?): StackDirection? =
+                raw?.trim()?.let { trimmed ->
+                    entries.find { it.name.equals(trimmed, ignoreCase = true) }
+                }
+
+            /** Parses a raw stack axis (`"vertical"` or `"horizontal"`), or null if unset/invalid. */
+            fun parse(raw: String?): String? = fromRaw(raw)?.name?.lowercase()
+        }
     }
 
     /**
