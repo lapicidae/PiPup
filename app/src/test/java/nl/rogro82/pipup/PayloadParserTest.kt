@@ -646,4 +646,27 @@ class PayloadParserTest {
         assertEquals("right", rt.iconPosition)
         assertEquals(64, rt.iconWidth)
     }
+
+    @Test
+    fun testWebAndWhepTransparentParsing() {
+        val webDefault = PopupProps.fromJson("""{"media":{"web":{"uri":"https://example.com"}}}""")
+        assertTrue((webDefault.media as PopupProps.Media.Web).transparent)
+
+        val webOpaque = PopupProps.fromJson(
+            """{"media":{"web":{"uri":"https://example.com","transparent":false}}}""",
+        )
+        assertFalse((webOpaque.media as PopupProps.Media.Web).transparent)
+        val webRt = PopupProps.fromJson(webOpaque.toJson())
+        assertFalse((webRt.media as PopupProps.Media.Web).transparent)
+
+        val whepDefault = PopupProps.fromJson("""{"media":{"whep":{"uri":"http://cam/whep"}}}""")
+        assertTrue((whepDefault.media as PopupProps.Media.Whep).transparent)
+
+        val whepOpaque = PopupProps.fromJson(
+            """{"media":{"whep":{"uri":"http://cam/whep","transparent":false}}}""",
+        )
+        assertFalse((whepOpaque.media as PopupProps.Media.Whep).transparent)
+        val whepRt = PopupProps.fromJson(whepOpaque.toJson())
+        assertFalse((whepRt.media as PopupProps.Media.Whep).transparent)
+    }
 }

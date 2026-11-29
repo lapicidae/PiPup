@@ -415,6 +415,7 @@ data class PopupProps(
                     cache = w.optBoolean("cache", true),
                     scale = w.optBoolean("scale", true),
                     muted = w.optBoolean("muted", true),
+                    transparent = w.optBoolean("transparent", true),
                     poster = JsonFields.optNullableString(w, "poster"),
                     posterMode = parsePosterMode(JsonFields.optNullableString(w, "posterMode"))?.name?.lowercase(),
                     explicitWidth = explicitW != null,
@@ -433,6 +434,7 @@ data class PopupProps(
                     poster = JsonFields.optNullableString(w, "poster"),
                     posterMode = parsePosterMode(JsonFields.optNullableString(w, "posterMode"))?.name?.lowercase(),
                     muted = w.optBoolean("muted", true),
+                    transparent = w.optBoolean("transparent", true),
                     explicitWidth = explicitW != null,
                 )
             }
@@ -728,6 +730,7 @@ data class PopupProps(
 
     private fun serializeWebMedia(m: Media.Web): JSONObject = JSONObject().apply {
         put("uri", m.uri); put("cache", m.cache); put("scale", m.scale); put("muted", m.muted)
+        put("transparent", m.transparent)
         if (m.explicitWidth) put("width", m.width)
         if (m.explicitHeight) put("height", m.height)
         m.poster?.let { put("poster", it) }
@@ -739,6 +742,7 @@ data class PopupProps(
         if (m.explicitWidth) put("width", m.width)
         m.height?.let { put("height", it) }
         put("scale", m.scale); put("videoFit", m.videoFit); put("muted", m.muted)
+        put("transparent", m.transparent)
         m.poster?.let { put("poster", it) }
         m.posterMode?.let { put("posterMode", it) }
     }
@@ -783,6 +787,7 @@ data class PopupProps(
             val cache: Boolean = true,
             val scale: Boolean = true,
             val muted: Boolean = true,
+            val transparent: Boolean = true,
             val poster: String? = null,
             val posterMode: String? = null,
             val explicitWidth: Boolean = false,
@@ -799,6 +804,7 @@ data class PopupProps(
             val poster: String? = null,
             val posterMode: String? = null,
             val muted: Boolean = true,
+            val transparent: Boolean = true,
             val explicitWidth: Boolean = false
         ) : Media()
 

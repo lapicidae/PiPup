@@ -69,8 +69,8 @@ Displays an overlay on the TV. Supports `application/json` (also accepted when `
 
 - **Image:** `{"image": {"uri": "url", "width": 480, "cache": true}}`
 - **Video:** `{"video": {"uri": "url", "width": 480, "height": 270, "muted": true, "udp": false, "poster": "url", "posterMode": "fit", "bufferMs": 500}}` (`height` is optional; `bufferMs` is clamped to `100..10000`; `posterMode` accepts `"fit"`, `"fill"`, `"stretch"`, `"center"`)
-- **Web:** `{"web": {"uri": "url", "width": 640, "height": 480, "muted": true, "poster": "url", "posterMode": "fit"}}` (`height` is optional, defaults to 16:9 ratio `width * 9 / 16`)
-- **WHEP:** `{"whep": {"uri": "url", "width": 640, "height": 360, "muted": true, "videoFit": "cover", "poster": "url", "posterMode": "fit"}}` (`height` is optional, defaults to source video aspect ratio)
+- **Web:** `{"web": {"uri": "url", "width": 640, "height": 480, "muted": true, "transparent": true, "poster": "url", "posterMode": "fit"}}` (`height` is optional, defaults to 16:9 ratio `width * 9 / 16`; `transparent` defaults to `true`, set `false` for an opaque white WebView canvas)
+- **WHEP:** `{"whep": {"uri": "url", "width": 640, "height": 360, "muted": true, "videoFit": "cover", "transparent": true, "poster": "url", "posterMode": "fit"}}` (`height` is optional, defaults to source video aspect ratio; `transparent` defaults to `true`, set `false` for solid black letterboxing)
 
 **Multipart Form Fields:**
 Supports all top-level JSON keys (including `id`, `animation`, `urgency`, `opacity`, `bringToFront`, `dismissScreensaver`, `showProgress`, `icon`, `iconPosition`, `iconWidth`) as form fields. Local image upload uses the `image` field.

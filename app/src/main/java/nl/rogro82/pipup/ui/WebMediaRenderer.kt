@@ -79,7 +79,7 @@ internal class WebMediaRenderer(private val host: MediaRenderer) {
         val wv = WebView(uiContext).apply {
             visibility = View.VISIBLE
             alpha = if (hasOverlay) MediaRenderer.INVISIBLE_SURFACE_ALPHA else 1f
-            setBackgroundColor(Color.TRANSPARENT)
+            setBackgroundColor(if (web.transparent) Color.TRANSPARENT else Color.WHITE)
             webView = this
             webViewClient = client
             webChromeClient = WebStreamChromeClient(client)
@@ -115,7 +115,7 @@ internal class WebMediaRenderer(private val host: MediaRenderer) {
             whep.uri
         }
 
-        val injectedHtml = loadWhepHtml(finalUri, whep.videoFit)
+        val injectedHtml = loadWhepHtml(finalUri, whep.videoFit, whep.transparent)
         if (injectedHtml == null) {
             host.callback?.notifyReady()
             return
@@ -211,10 +211,12 @@ internal class WebMediaRenderer(private val host: MediaRenderer) {
         }
     }
 
-    private fun loadWhepHtml(finalUri: String, videoFit: String): String? = try {
+    private fun loadWhepHtml(finalUri: String, videoFit: String, transparent: Boolean): String? = try {
+        val bg = if (transparent) "transparent" else "#000"
         val html = host.appContext.assets.open("whep.html").bufferedReader().use { it.readText() }
         html.replace("'{{STREAM_URL}}'", "'$finalUri'")
             .replace("object-fit: cover;", "object-fit: $videoFit !important;")
+            .replace("background: transparent;", "background: $bg;")
     } catch (e: IOException) {
         Log.e("MediaRenderer", "Error loading WHEP template: ${e.message}")
         null
@@ -233,7 +235,7 @@ internal class WebMediaRenderer(private val host: MediaRenderer) {
         return WebView(frame.context).apply {
             visibility = View.VISIBLE
             alpha = if (hasOverlay) MediaRenderer.INVISIBLE_SURFACE_ALPHA else 1f
-            setBackgroundColor(Color.TRANSPARENT)
+            setBackgroundColor(if (whep.transparent) Color.TRANSPARENT else Color.BLACK)
             webView = this
             addJavascriptInterface(
                 WhepJsBridge(
