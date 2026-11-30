@@ -47,6 +47,7 @@ import nl.rogro82.pipup.applyAppLocaleAndTheme
 import nl.rogro82.pipup.core.ModuleContext
 import nl.rogro82.pipup.core.NotificationManager
 import nl.rogro82.pipup.core.PowerController
+import nl.rogro82.pipup.core.VideoDecoderPolicy
 import nl.rogro82.pipup.core.WebServer
 import nl.rogro82.pipup.getLocalizedContext
 import nl.rogro82.pipup.registerProtectedReceiver
@@ -288,6 +289,7 @@ class PipUpService : Service() {
         }
 
         moduleManager.initialize(moduleContextImpl)
+        VideoDecoderPolicy.prime()
 
         registerReceiver(dreamReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_DREAMING_STARTED)

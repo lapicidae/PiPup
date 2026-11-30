@@ -150,7 +150,36 @@
             android:padding="12dp"
             android:thumbTint="@color/tv_thumb_selector"
             android:progressTint="@color/tv_thumb_selector"
-            android:progressBackgroundTint="@color/tv_track_selector" />
+            android:progressBackgroundTint="@color/tv_track_selector"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:id="@+id/text_video_decoder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_video_decoder"
+            android:textColor="@color/colorOnSurface"
+            android:textSize="16sp"
+            android:layout_marginStart="12dp" />
+
+        <TextView
+            android:id="@+id/text_video_decoder_desc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_video_decoder_desc"
+            android:textColor="@color/colorOnSurfaceVariant"
+            android:textSize="12sp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp" />
+
+        <Spinner
+            android:id="@+id/spinner_video_decoder_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:background="@drawable/focus_background"
+            android:padding="8dp" />
     </LinearLayout>
 
     <LinearLayout

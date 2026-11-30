@@ -59,4 +59,10 @@
         <item>@string/settings_media_pos_left</item>
         <item>@string/settings_media_pos_right</item>
     </string-array>
+
+    <string-array name="video_decoder_mode_options">
+        <item>@string/settings_video_decoder_auto</item>
+        <item>@string/settings_video_decoder_software</item>
+        <item>@string/settings_video_decoder_hardware</item>
+    </string-array>
 </resources>

@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import androidx.core.graphics.toColorInt
 import org.json.JSONObject
 import nl.rogro82.pipup.core.ModuleMode
+import nl.rogro82.pipup.core.VideoDecoderPolicy
 import java.util.Locale
 import java.util.UUID
 import kotlin.properties.ReadWriteProperty
@@ -217,6 +218,8 @@ class AppSettings(context: Context) {
     var popupLoadingBehavior by IntPref("popup_loading_behavior", 0)
     /** Default buffer duration in ms for video playback (0 = ExoPlayer default ~2500ms). */
     var defaultBufferMs by IntPref("default_buffer_ms", 0)
+    /** Default video decoder mode (`"auto"`, `"software"`, or `"hardware"`). */
+    var videoDecoderMode by StringPref("video_decoder_mode", VideoDecoderPolicy.DEFAULT_MODE)
 
     // Media Display Defaults
     /** Whether to display a loading placeholder while streams are connecting. */
@@ -326,6 +329,7 @@ class AppSettings(context: Context) {
         val maxPopups: Int,
         val popupLoadingBehavior: Int = 0,
         val defaultBufferMs: Int = 0,
+        val videoDecoderMode: String = VideoDecoderPolicy.DEFAULT_MODE,
         val mediaLoadingPlaceholder: Boolean = false,
         val mediaFullBleed: Boolean = false,
         val fullscreenUpscale: Boolean = false,
@@ -378,6 +382,7 @@ class AppSettings(context: Context) {
                 put("maxPopups", maxPopups)
                 put("popupLoadingBehavior", popupLoadingBehavior)
                 put("defaultBufferMs", defaultBufferMs)
+                put("videoDecoderMode", videoDecoderMode)
                 put("mediaLoadingPlaceholder", mediaLoadingPlaceholder)
                 put("mediaFullBleed", mediaFullBleed)
                 put("fullscreenUpscale", fullscreenUpscale)
@@ -507,6 +512,9 @@ class AppSettings(context: Context) {
             }
 
             private fun SettingsData.withExtraJsonFields(j: JSONObject, base: SettingsData): SettingsData = copy(
+                videoDecoderMode = j.optParsed("videoDecoderMode", base.videoDecoderMode) {
+                    VideoDecoderPolicy.parseMode(it.toString())
+                },
                 iconPosition = j.optParsed("iconPosition", base.iconPosition) {
                     PopupProps.parseIconPosition(it.toString())
                 },
@@ -562,6 +570,7 @@ class AppSettings(context: Context) {
             maxPopups = maxPopups,
             popupLoadingBehavior = popupLoadingBehavior,
             defaultBufferMs = defaultBufferMs,
+            videoDecoderMode = videoDecoderMode,
             mediaLoadingPlaceholder = mediaLoadingPlaceholder,
             mediaFullBleed = mediaFullBleed,
             fullscreenUpscale = fullscreenUpscale,
@@ -616,6 +625,7 @@ class AppSettings(context: Context) {
         maxPopups = data.maxPopups.coerceIn(1, MAX_POPUPS_LIMIT)
         popupLoadingBehavior = data.popupLoadingBehavior.coerceIn(0, 1)
         defaultBufferMs = data.defaultBufferMs.coerceIn(0, MAX_BUFFER_MS)
+        videoDecoderMode = VideoDecoderPolicy.parseMode(data.videoDecoderMode) ?: VideoDecoderPolicy.DEFAULT_MODE
         mediaLoadingPlaceholder = data.mediaLoadingPlaceholder
         mediaFullBleed = data.mediaFullBleed
         fullscreenUpscale = data.fullscreenUpscale
@@ -776,12 +786,18 @@ class AppSettings(context: Context) {
 
     private fun <T> T.orIfDefault(sentinel: T, fallback: T): T = if (this == sentinel) fallback else this
 
-    private fun applyMediaDefaults(media: PopupProps.Media?): PopupProps.Media? =
-        if (media is PopupProps.Media.Video && media.bufferMs == null && defaultBufferMs > 0) {
-            media.copy(bufferMs = defaultBufferMs.coerceIn(PopupProps.BUFFER_MS_MIN, PopupProps.BUFFER_MS_MAX))
+    private fun applyMediaDefaults(media: PopupProps.Media?): PopupProps.Media? {
+        if (media !is PopupProps.Media.Video) return media
+        val resolvedBuffer = media.bufferMs
+            ?: defaultBufferMs.takeIf { it > 0 }?.coerceIn(PopupProps.BUFFER_MS_MIN, PopupProps.BUFFER_MS_MAX)
+        val resolvedSoftwareDecoder = media.softwareDecoder
+            ?: VideoDecoderPolicy.settingToOverride(videoDecoderMode)
+        return if (resolvedBuffer != media.bufferMs || resolvedSoftwareDecoder != media.softwareDecoder) {
+            media.copy(bufferMs = resolvedBuffer, softwareDecoder = resolvedSoftwareDecoder)
         } else {
             media
         }
+    }
 
     private class StringPref(
         val key: String,

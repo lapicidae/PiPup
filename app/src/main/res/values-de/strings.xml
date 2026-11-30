@@ -128,6 +128,11 @@
     <string name="settings_buffer_ms_low">Niedrig (%1$d ms) – Ultra-Echtzeit (Türklingel / Sprechanlage)</string>
     <string name="settings_buffer_ms_medium">Ausgewogen (%1$d ms) – Empfohlen für LAN &amp; stabiles WLAN</string>
     <string name="settings_buffer_ms_high">Hoch (%1$d ms) – Hoher Puffer gegen Bildstottern</string>
+    <string name="settings_video_decoder">Video-Decoder</string>
+    <string name="settings_video_decoder_desc">Automatisch erkennt problematische TV-Chipsätze und wechselt bei Fehlern oder Hängern auf Software-Decodierung.</string>
+    <string name="settings_video_decoder_auto">Automatisch</string>
+    <string name="settings_video_decoder_software">Software (CPU)</string>
+    <string name="settings_video_decoder_hardware">Hardware (GPU)</string>
 
     <!-- Experten-Tools, Medien-Ladeverhalten & Migration -->
     <string name="settings_migration">Migration &amp; Synchronisation</string>

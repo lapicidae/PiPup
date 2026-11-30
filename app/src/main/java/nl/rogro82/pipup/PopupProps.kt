@@ -389,6 +389,7 @@ data class PopupProps(
                     poster = JsonFields.optNullableString(v, "poster"),
                     posterMode = parsePosterMode(JsonFields.optNullableString(v, "posterMode"))?.name?.lowercase(),
                     bufferMs = JsonFields.optPositiveInt(v, "bufferMs")?.coerceIn(BUFFER_MS_MIN, BUFFER_MS_MAX),
+                    softwareDecoder = JsonFields.optNullableBoolean(v, "softwareDecoder"),
                     explicitWidth = explicitW != null,
                 )
             }
@@ -726,6 +727,7 @@ data class PopupProps(
         m.poster?.let { put("poster", it) }
         m.posterMode?.let { put("posterMode", it) }
         m.bufferMs?.let { put("bufferMs", it) }
+        m.softwareDecoder?.let { put("softwareDecoder", it) }
     }
 
     private fun serializeWebMedia(m: Media.Web): JSONObject = JSONObject().apply {
@@ -767,6 +769,7 @@ data class PopupProps(
             val poster: String? = null,
             val bufferMs: Int? = null,
             val posterMode: String? = null,
+            val softwareDecoder: Boolean? = null,
             val explicitWidth: Boolean = false
         ) : Media()
 

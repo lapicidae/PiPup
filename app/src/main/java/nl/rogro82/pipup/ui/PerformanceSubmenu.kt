@@ -2,12 +2,14 @@ package nl.rogro82.pipup.ui
 
 import android.content.Context
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.media3.common.util.UnstableApi
 import nl.rogro82.pipup.AppSettings
 import nl.rogro82.pipup.R
 import nl.rogro82.pipup.core.SettingCategory
+import nl.rogro82.pipup.core.VideoDecoderPolicy
 
 /**
  * Centralized settings screen for all performance-related configurations.
@@ -69,7 +71,27 @@ class PerformanceSubmenu(
             updateBufferDesc(ms)
         }
 
+        bindVideoDecoderSpinner(root)
+
         render()
+    }
+
+    private fun bindVideoDecoderSpinner(root: View) {
+        val suffix = context.getString(R.string.settings_default_suffix)
+        val items = context.resources.getStringArray(R.array.video_decoder_mode_options)
+            .mapIndexed { i, label -> if (i == 0) "$label $suffix" else label }
+        val keys = listOf(
+            VideoDecoderPolicy.MODE_AUTO,
+            VideoDecoderPolicy.MODE_SOFTWARE,
+            VideoDecoderPolicy.MODE_HARDWARE,
+        )
+        val initialIndex = keys.indexOf(settings.videoDecoderMode).coerceAtLeast(0)
+        val adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, items).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        setupSpinner(root, R.id.spinner_video_decoder_mode, adapter, initialIndex) { pos ->
+            settings.videoDecoderMode = keys.getOrElse(pos) { VideoDecoderPolicy.DEFAULT_MODE }
+        }
     }
 
     private fun render() {

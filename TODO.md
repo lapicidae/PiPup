@@ -20,8 +20,8 @@ This document tracks planned feature enhancements and extensions (including feat
     - Option to render video or images flush with the popup's borders when text and buttons are omitted, configurable per-request or globally in General Settings.
 - [x] **Transparent Web & Stream Background (`transparent`):**
     - Transparent WebView canvas for Web and WHEP media (default `true`; set `false` for opaque white WebView / black WHEP letterboxing) so custom HTML overlays or camera letterboxing blend directly into the TV display.
-- [ ] **Software Decoder Fallback (`softwareDecoder`):**
-    - Allow opting out of hardware video decoders per video payload, with automatic detection/fallback for known problematic chipsets (e.g. Amlogic video layer freeze).
+- [x] **Software Decoder Fallback (`softwareDecoder`):**
+    - Allow opting out of hardware video decoders per video payload (`softwareDecoder: true|false|null`) or globally in Performance Settings (`videoDecoderMode: "auto"|"software"|"hardware"`), with automatic detection/fallback and hardware stall watchdog for problematic chipsets (e.g. Amlogic video layer freeze).
 
 ---
 

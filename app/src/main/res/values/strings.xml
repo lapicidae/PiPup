@@ -128,6 +128,11 @@
     <string name="settings_buffer_ms_low">Low (%1$d ms) – Ultra-low latency (Doorbell / Intercom)</string>
     <string name="settings_buffer_ms_medium">Balanced (%1$d ms) – Recommended for LAN &amp; fast Wi-Fi</string>
     <string name="settings_buffer_ms_high">High (%1$d ms) – High stability against frame drops</string>
+    <string name="settings_video_decoder">Video Decoder</string>
+    <string name="settings_video_decoder_desc">Auto detects problematic TV chipsets and falls back to software if hardware decoding fails or stalls.</string>
+    <string name="settings_video_decoder_auto">Auto</string>
+    <string name="settings_video_decoder_software">Software (CPU)</string>
+    <string name="settings_video_decoder_hardware">Hardware (GPU)</string>
 
     <!-- Advanced Tools, Media Loading & Migration -->
     <string name="settings_migration">Migration &amp; Sync</string>

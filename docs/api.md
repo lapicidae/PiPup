@@ -68,7 +68,7 @@ Displays an overlay on the TV. Supports `application/json` (also accepted when `
 **Media Object Types:**
 
 - **Image:** `{"image": {"uri": "url", "width": 480, "cache": true}}`
-- **Video:** `{"video": {"uri": "url", "width": 480, "height": 270, "muted": true, "udp": false, "poster": "url", "posterMode": "fit", "bufferMs": 500}}` (`height` is optional; `bufferMs` is clamped to `100..10000`; `posterMode` accepts `"fit"`, `"fill"`, `"stretch"`, `"center"`)
+- **Video:** `{"video": {"uri": "url", "width": 480, "height": 270, "muted": true, "udp": false, "poster": "url", "posterMode": "fit", "bufferMs": 500, "softwareDecoder": null}}` (`height` is optional; `bufferMs` is clamped to `100..10000`; `posterMode` accepts `"fit"`, `"fill"`, `"stretch"`, `"center"`; `softwareDecoder` is tri-state: `true` forces software-only decoding, `false` forces hardware decoding without auto-fallback, `null`/omitted uses the global `videoDecoderMode` setting with automatic chipset detection and runtime stall/error fallback)
 - **Web:** `{"web": {"uri": "url", "width": 640, "height": 480, "muted": true, "transparent": true, "poster": "url", "posterMode": "fit"}}` (`height` is optional, defaults to 16:9 ratio `width * 9 / 16`; `transparent` defaults to `true`, set `false` for an opaque white WebView canvas)
 - **WHEP:** `{"whep": {"uri": "url", "width": 640, "height": 360, "muted": true, "videoFit": "cover", "transparent": true, "poster": "url", "posterMode": "fit"}}` (`height` is optional, defaults to source video aspect ratio; `transparent` defaults to `true`, set `false` for solid black letterboxing)
 
@@ -177,7 +177,7 @@ Both `GET` and `POST` respond with `200 OK` (`application/json`) containing the 
 - `updateSource`: Read-only String (`"github"`). Any `updateSource` parameter in `POST /settings` is silently ignored.
 - `webhook`: Boolean indicating whether a webhook URL is currently configured (the URL itself is never echoed back).
 
-- **Full or Partial Settings (`application/json`):** `POST /settings` merges provided keys (including `moduleModes`, `updateChecks`, `webhook`, `webhookHeartbeat`, `animation`) onto the current settings, preserving all omitted fields (e.g. `{"maxPopups": 4}`).
+- **Full or Partial Settings (`application/json`):** `POST /settings` merges provided keys (including `moduleModes`, `updateChecks`, `webhook`, `webhookHeartbeat`, `animation`, `videoDecoderMode`) onto the current settings, preserving all omitted fields (e.g. `{"maxPopups": 4}` or `{"videoDecoderMode": "software"}` — accepts `"auto"`, `"software"`, `"hardware"`).
 - **Query Parameters:**
     - `webhook`: `http(s)` URL to receive state push events (empty string disables push).
     - `webhookHeartbeat`: Periodic heartbeat interval in seconds (`0` disables heartbeat; positive values are clamped to `10..86400`; negative or non-integer values return `400 Bad Request`).

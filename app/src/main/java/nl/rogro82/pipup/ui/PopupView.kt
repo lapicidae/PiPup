@@ -346,7 +346,7 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
 
     private fun mediaContentKey(m: PopupProps.Media): Any = when (m) {
         is PopupProps.Media.Image -> listOf("img", m.uri, m.cache, m.scale)
-        is PopupProps.Media.Video -> listOf("vid", m.uri, m.scale)
+        is PopupProps.Media.Video -> listOf("vid", m.uri, m.scale, m.softwareDecoder)
         is PopupProps.Media.Web -> listOf("web", m.uri, m.cache, m.scale, m.transparent)
         is PopupProps.Media.Whep -> listOf("whep", m.uri, m.scale, m.height, m.videoFit, m.transparent)
         is PopupProps.Media.LocalFile -> listOf("file", m.path)

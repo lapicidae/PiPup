@@ -669,4 +669,34 @@ class PayloadParserTest {
         val whepRt = PopupProps.fromJson(whepOpaque.toJson())
         assertFalse((whepRt.media as PopupProps.Media.Whep).transparent)
     }
+
+    @Test
+    fun testVideoSoftwareDecoderParsingAndSettingsRoundTrip() {
+        val vidDefault = PopupProps.fromJson("""{"media":{"video":{"uri":"rtsp://cam/stream"}}}""")
+        assertNull((vidDefault.media as PopupProps.Media.Video).softwareDecoder)
+        val defaultJson = org.json.JSONObject(vidDefault.toJson())
+            .getJSONObject("media").getJSONObject("video")
+        assertFalse(defaultJson.has("softwareDecoder"))
+
+        val vidSw = PopupProps.fromJson(
+            """{"media":{"video":{"uri":"rtsp://cam/stream","softwareDecoder":true}}}""",
+        )
+        assertEquals(true, (vidSw.media as PopupProps.Media.Video).softwareDecoder)
+        val swRt = PopupProps.fromJson(vidSw.toJson())
+        assertEquals(true, (swRt.media as PopupProps.Media.Video).softwareDecoder)
+
+        val vidHw = PopupProps.fromJson(
+            """{"media":{"video":{"uri":"rtsp://cam/stream","softwareDecoder":false}}}""",
+        )
+        assertEquals(false, (vidHw.media as PopupProps.Media.Video).softwareDecoder)
+        val hwRt = PopupProps.fromJson(vidHw.toJson())
+        assertEquals(false, (hwRt.media as PopupProps.Media.Video).softwareDecoder)
+
+        val settingsSw = AppSettings.SettingsData.fromJson("""{"videoDecoderMode":"SOFTWARE"}""")
+        assertEquals("software", settingsSw.videoDecoderMode)
+        assertEquals("software", settingsSw.toJSONObject().getString("videoDecoderMode"))
+
+        val settingsInvalid = AppSettings.SettingsData.fromJson("""{"videoDecoderMode":"turbo"}""")
+        assertEquals("auto", settingsInvalid.videoDecoderMode)
+    }
 }
