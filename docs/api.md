@@ -57,6 +57,11 @@ Displays an overlay on the TV. Supports `application/json` (also accepted when `
 | `closeButton`          | String/Bool | null             | Overlaid circular `✕` close control taking zero layout space (keeps fullscreen media edge-to-edge). Accepts `"top_right"`, `"top_left"`, `"bottom_right"`, `"bottom_left"`, `true` (`"top_right"`), or `false`/`"none"` (inherits Button Settings when omitted). Dismisses with `popup_removed` (`reason: "close"`) without firing button callbacks. Does not enable Back dismissal unless `dismissOnBack` is also `true`. |
 | `closeButtonTimeout`   | Int         | null             | Auto-hide delay in seconds for `closeButton` (`0` = always visible, `1..300`; inherits Button Settings default of `5`). Fades to 0% opacity and reappears on D-pad/OK/touch (first OK wakes the button, second OK closes).                                                                                                                                                                                                 |
 | `closeButtonSize`      | Int         | null             | Diameter of the overlaid `closeButton` in `dp` (`24..72`; inherits Button Settings default of `32`).                                                                                                                                                                                                                                                                                                                       |
+| `sound`                | String      | null             | Optional notification sound played when a popup is newly shown (requires the Audio module): `"default"` plays the bundled chime, or pass any audio URL/URI supported by Android `MediaPlayer`. Not replayed on in-place updates of the same popup.                                                                                                                                                                         |
+| `soundVolume`          | Float       | null             | Relative playback volume `0.0..1.0` for `sound` (clamped; inherits Audio Settings default volume `1.0` when omitted).                                                                                                                                                                                                                                                                                                      |
+| `tts`                  | String      | null             | Optional Text-to-Speech announcement spoken on the TV (requires the Audio module). When combined with `sound`, speaks immediately after the sound finishes. Automatically extends popup auto-dismiss until speech completes (configurable in Audio Settings or per request via `ttsExtendDuration`); manual dismissal stops active audio. On in-place updates, speaks only if `tts` changed.                               |
+| `ttsLanguage`          | String      | null             | Optional BCP-47 language tag for `tts` (e.g. `"en-US"`, `"de-DE"`, `"nl-NL"`); uses the Android system TTS default language when omitted.                                                                                                                                                                                                                                                                                  |
+| `ttsExtendDuration`    | Bool        | null             | Optional per-request override controlling whether the popup stays open until `tts` finishes speaking (`true` / `false`; inherits the Audio Settings default when omitted).                                                                                                                                                                                                                                                 |
 | `popupLoadingBehavior` | Int         | 0                | 0: Strict Sequential (Default), 1: Parallel Fast-Track                                                                                                                                                                                                                                                                                                                                                                     |
 
 **Popup Stacking & ID Behavior:**
@@ -73,7 +78,7 @@ Displays an overlay on the TV. Supports `application/json` (also accepted when `
 - **WHEP:** `{"whep": {"uri": "url", "width": 640, "height": 360, "muted": true, "videoFit": "cover", "transparent": true, "poster": "url", "posterMode": "fit"}}` (`height` is optional, defaults to source video aspect ratio; `transparent` defaults to `true`, set `false` for solid black letterboxing)
 
 **Multipart Form Fields:**
-Supports all top-level JSON keys (including `id`, `animation`, `urgency`, `opacity`, `bringToFront`, `dismissScreensaver`, `showProgress`, `icon`, `iconPosition`, `iconWidth`) as form fields. Local image upload uses the `image` field.
+Supports all top-level JSON keys (including `id`, `animation`, `urgency`, `opacity`, `bringToFront`, `dismissScreensaver`, `showProgress`, `icon`, `iconPosition`, `iconWidth`, `sound`, `soundVolume`, `tts`, `ttsLanguage`, `ttsExtendDuration`) as form fields. Local image upload uses the `image` field.
 
 **Responses:**
 
@@ -83,17 +88,19 @@ Supports all top-level JSON keys (including `id`, `animation`, `urgency`, `opaci
 
 ### Cancel Notification
 
-`POST /cancel` | `POST /cancel?all=true` | `POST /cancel?current=true` | `POST /cancel?id=<id>`
+`POST /cancel` | `POST /cancel?all=true` | `POST /cancel?current=true` | `POST /cancel?id=<id>` | `POST /cancel?audio=true`
 
-- **`/cancel`** or **`/cancel?all=true`**: Clears the entire notification queue and cancels all active notifications.
+- **`/cancel`** or **`/cancel?all=true`**: Clears the entire notification queue and cancels all active notifications (and stops active popup audio/TTS).
 - **`/cancel?current=true`** (or `1` / `on`): Cancels only the currently active (most recently shown) popup, leaving any remaining stacked or queued notifications intact so the queue advances.
 - **`/cancel?id=<id>`**: Cancels the specific notification matching `<id>`.
     - If active on screen: closes and removes it (`OK: Cancelled`).
     - If waiting in queue: removes it from queue (`OK: Removed from queue`).
+- **`/cancel?audio=true`** (or `1` / `on`): Stops any currently playing notification sound or Text-to-Speech output without dismissing visible popups (releases any active TTS duration hold).
 
 **Responses:**
 
 - `200 OK`: `OK: Cancelled`
+- `200 OK`: `OK: Audio cancelled`
 - `200 OK`: `OK: Removed from queue`
 - `200 OK`: `OK: Nothing to cancel`
 - `200 OK`: `ID not found: <id>`
@@ -131,7 +138,8 @@ Returns a comprehensive JSON snapshot of the application, including:
 - **`device`**: Object with `model`, `manufacturer`, and `android` version.
 - **`popup`**: Object with details of the active top popup (`id`, `title`, `duration`, `indefinite`, `elapsed`).
 - **`popups`**: Array of all active popups currently on screen or exiting in stack order.
-- **`lastPopup`**: Summary of the most recently shown popup (retained after dismissal for diagnostics, including `id`, `position`, `animation`, `firstFrameMs`, `mediaError`, `secondsAgo`).
+- **`lastPopup`**: Summary of the most recently shown popup (retained after dismissal for diagnostics, including `id`, `position`, `animation`, `sound`, `tts`, `firstFrameMs`, `mediaError`, `secondsAgo`).
+- **`audio`**: Present when the Audio module is active (`active`, `ttsReady`).
 - **`power`**: Detailed block with `canWake`, `canSleep`, and `sleepMethod`.
 - **`permissions`**: Status of Overlay, Admin, Accessibility, and App Ops.
 - **`update`**: Detailed block with update status (`checksEnabled`, `source`, `available`, `latest`, `installing`, `haManaged`, `error`, etc.).

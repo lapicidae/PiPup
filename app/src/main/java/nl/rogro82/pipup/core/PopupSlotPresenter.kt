@@ -2,6 +2,7 @@ package nl.rogro82.pipup.core
 
 import android.content.Context
 import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.widget.LinearLayout
@@ -12,6 +13,7 @@ import nl.rogro82.pipup.getLocalizedContext
 import nl.rogro82.pipup.service.PipUpService
 import nl.rogro82.pipup.ui.PopupView
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Represents a single prepared, active, or exiting popup instance tracked by [NotificationManager].
@@ -27,6 +29,8 @@ internal class ShownSlot(
     var expire: Runnable? = null
     var shownAt: Long = SystemClock.elapsedRealtime()
     var removedEventFired: Boolean = false
+    var holdCount: Int = 0
+    var expiredWhileHeld: Boolean = false
 }
 
 /**
@@ -41,6 +45,44 @@ internal class PopupSlotPresenter(
     private val overlayHost: PopupOverlayHost,
     private val simulator: PopupLayoutSimulator,
 ) {
+
+    /**
+     * Acquires an auto-dismiss hold on [slotKey] and returns an idempotent release callback.
+     * While held, timeout expiration defers removal until all holds are released.
+     */
+    fun acquireAutoDismissHold(slotKey: String): () -> Unit {
+        val acquired = synchronized(host) {
+            val slot = host.shownSlots[slotKey]
+            if (slot != null) {
+                slot.holdCount++
+                true
+            } else {
+                false
+            }
+        }
+        val released = AtomicBoolean(!acquired)
+        return {
+            if (released.compareAndSet(false, true)) {
+                val releaseAction = {
+                    synchronized(host) {
+                        val slot = host.shownSlots[slotKey]
+                        if (slot != null && slot.holdCount > 0) {
+                            slot.holdCount--
+                            if (slot.holdCount == 0 && slot.expiredWhileHeld) {
+                                slot.expiredWhileHeld = false
+                                removePopupByKey(slot.key, "expired")
+                            }
+                        }
+                    }
+                }
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    releaseAction()
+                } else {
+                    handler.post(releaseAction)
+                }
+            }
+        }
+    }
 
     fun cleanupPendingSlot(key: String, notifyCancelled: Boolean = false): Boolean {
         var removed = false
@@ -117,9 +159,10 @@ internal class PopupSlotPresenter(
             current.view.post { current.view.forceAnimateIn() }
         }
 
+        current.expiredWhileHeld = false
         current.view.startMedia()
         scheduleRemoval(current)
-        host.onPopupReplaced?.invoke(props, oldProps.id)
+        host.onPopupReplaced?.invoke(props, oldProps, id)
     }
 
     fun startPreparingPopup(props: PopupProps) {
@@ -257,7 +300,7 @@ internal class PopupSlotPresenter(
     fun triggerRemovalEvent(shown: ShownSlot, reason: String) {
         if (!shown.removedEventFired) {
             shown.removedEventFired = true
-            host.onPopupRemoved?.invoke(reason, shown.props.id ?: shown.key)
+            host.onPopupRemoved?.invoke(reason, shown.props.id?.takeIf { it.isNotEmpty() } ?: shown.key)
         }
     }
 
@@ -412,7 +455,7 @@ internal class PopupSlotPresenter(
         view.animateIn()
         view.startMedia()
         scheduleRemoval(shown)
-        host.onPopupShown?.invoke(props)
+        host.onPopupShown?.invoke(props, slotKey)
     }
 
     private fun shouldPrependToContainer(props: PopupProps): Boolean {
@@ -435,7 +478,11 @@ internal class PopupSlotPresenter(
         val runnable = Runnable {
             synchronized(host) {
                 if (host.shownSlots[shown.key] === shown) {
-                    removePopupByKey(shown.key, "expired")
+                    if (shown.holdCount > 0) {
+                        shown.expiredWhileHeld = true
+                    } else {
+                        removePopupByKey(shown.key, "expired")
+                    }
                 }
             }
         }

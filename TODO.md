@@ -27,10 +27,10 @@ This document tracks planned feature enhancements and extensions (including feat
 
 ## 2. Audio & Speech Output (Priority: Medium)
 
-- [ ] **Notification Sound (`sound`, `soundVolume`):**
+- [x] **Notification Sound (`sound`, `soundVolume`):**
     - Play bundled chime (`sound: "default"`) or external audio clips via URI/URL.
     - Implement transient audio focus with ducking so existing TV playback dips during playback and resumes smoothly.
-- [ ] **Text-to-Speech (`tts`, `ttsLanguage`):**
+- [x] **Text-to-Speech (`tts`, `ttsLanguage`):**
     - On-demand spoken announcements of message contents using Android `TextToSpeech`.
     - Strict lazy initialization and immediate shutdown/release of the TTS engine upon completion to preserve RAM on background services.
 

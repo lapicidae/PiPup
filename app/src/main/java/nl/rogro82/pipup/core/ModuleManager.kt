@@ -21,7 +21,8 @@ class ModuleManager {
     }
 
     private val modules = mutableMapOf<String, PiPupModule>()
-    private val activeModules = mutableSetOf<String>()
+    @PublishedApi
+    internal val activeModules = mutableSetOf<String>()
     private val lastActivityMap = mutableMapOf<String, Long>()
 
     /**
@@ -76,7 +77,11 @@ class ModuleManager {
                 lastActivityMap.remove(id)
             }
             ModuleMode.ECO -> {
-                // Eco modules start in inactive state; they are activated on demand.
+                // Eco modules activate on demand; if already active (e.g. switched from ON),
+                // mark them eligible for idle resource cleanup.
+                if (activeModules.contains(id)) {
+                    lastActivityMap[id] = android.os.SystemClock.elapsedRealtime()
+                }
             }
             ModuleMode.ON -> {
                 if (activeModules.add(id)) {
@@ -209,15 +214,22 @@ class ModuleManager {
 
     /**
      * Returns the first active module implementing the requested capability type [T], or null if none is active.
+     *
+     * @param T Capability interface type to query.
+     * @param activate When `true` (default), activates Eco modules on demand so their lifecycle hooks
+     *   and idle watchdog tracking run consistently. Pass `false` to query only already-active modules.
      */
-    inline fun <reified T> getActiveCapability(): T? {
+    inline fun <reified T> getActiveCapability(activate: Boolean = true): T? {
         val s = PiPupApp.settings
-        for (module in getAllModules()) {
-            if (module is T && s.getModuleMode(module.id) != ModuleMode.OFF) {
-                return module
-            }
+        val match = getAllModules().firstOrNull { module ->
+            module is T &&
+                s.getModuleMode(module.id) != ModuleMode.OFF &&
+                (activate || module.id in activeModules)
         }
-        return null
+        if (match != null && activate) {
+            activateModule(match.id)
+        }
+        return match as? T
     }
 
     /**

@@ -138,3 +138,41 @@ interface PeerDiscoveryProvider {
     fun stopPeerDiscovery()
 }
 
+/**
+ * Interface for modules capable of playing popup notification sounds and Text-to-Speech.
+ */
+interface PopupAudioProvider {
+    /**
+     * Plays optional notification sound and/or speaks TTS for a displayed popup.
+     *
+     * @param sound `"default"` for the bundled chime, an audio URL/URI, or `null` to skip sound.
+     * @param soundVolume Optional relative volume in `0.0..1.0`, or `null` to use the configured default.
+     * @param tts Optional spoken announcement text, or `null` to skip TTS.
+     * @param ttsLanguage Optional BCP-47 language tag (e.g. `"de-DE"`), or `null` for device default.
+     * @param onSessionFinished Optional callback invoked once when the started audio/TTS session finishes or stops.
+     * @return `true` if a playback session was started (guaranteeing [onSessionFinished] will be invoked once).
+     */
+    fun playForPopup(
+        sound: String?,
+        soundVolume: Float?,
+        tts: String?,
+        ttsLanguage: String?,
+        onSessionFinished: (() -> Unit)? = null,
+    ): Boolean
+
+    /**
+     * Returns whether a popup's auto-dismiss timer should be extended until [tts] finishes speaking.
+     *
+     * @param tts Effective spoken announcement text, or `null`/blank when no TTS will be spoken.
+     * @param override Optional per-request tri-state override (`null` inherits Audio Settings).
+     */
+    fun shouldExtendPopupDuration(tts: String?, override: Boolean? = null): Boolean
+
+    /**
+     * Immediately stops any active popup sound or speech output.
+     *
+     * @return `true` if an active audio/TTS playback session was stopped, `false` if nothing was playing.
+     */
+    fun stopAudio(): Boolean
+}
+

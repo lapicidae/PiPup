@@ -1,0 +1,14 @@
+{
+  "uniqueId": "com.google.cloud:solutions-icons",
+  "name": "Google Cloud Solutions Icons",
+  "artifactVersion": "",
+  "description": "Text-to-Speech vector icon for the Audio & Speech submenu.",
+  "website": "https://cloud.google.com/icons",
+  "organization": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com/icons"
+  },
+  "licenses": [
+    "MIT"
+  ]
+}

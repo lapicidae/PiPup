@@ -218,7 +218,7 @@ class PayloadParser(private val context: Context) {
 
     private fun PopupProps.withMultipartExtendedFields(parms: Map<String, List<String>>): PopupProps = copy(
         urgency = PopupProps.parseUrgency(parms.firstVal("urgency")),
-        opacity = PopupProps.parseOpacity(parms.firstVal("opacity")),
+        opacity = PopupProps.parseUnitFloat(parms.firstVal("opacity")),
         bringToFront = parms.optStrictBool("bringToFront"),
         dismissScreensaver = parms.optStrictBool("dismissScreensaver", default = true),
         showProgress = parms.optStrictBool("showProgress"),
@@ -237,6 +237,11 @@ class PayloadParser(private val context: Context) {
         closeButton = PopupProps.parseCloseButton(parms.firstVal("closeButton")),
         closeButtonTimeout = PopupProps.parseCloseButtonTimeout(parms.firstVal("closeButtonTimeout")),
         closeButtonSize = PopupProps.parseCloseButtonSize(parms.firstVal("closeButtonSize")),
+        sound = parms.firstVal("sound")?.trim()?.takeIf { it.isNotEmpty() },
+        soundVolume = PopupProps.parseUnitFloat(parms.firstVal("soundVolume")),
+        tts = parms.firstVal("tts")?.trim()?.takeIf { it.isNotEmpty() },
+        ttsLanguage = parms.firstVal("ttsLanguage")?.trim()?.takeIf { it.isNotEmpty() },
+        ttsExtendDuration = parms.firstVal("ttsExtendDuration")?.toBooleanStrictOrNull(),
     )
 
     private fun persistMultipartImage(

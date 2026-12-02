@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_module_audio"
+        android:textColor="@color/colorOnSurface"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="24dp" />
+
+    <!-- Section 1: Notification Sound -->
+    <TextView
+        style="@style/SettingsSectionHeader"
+        android:text="@string/settings_audio_section_sound" />
+
+    <LinearLayout style="@style/SettingsSectionCard">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_audio_default_volume"
+                android:textColor="@color/colorOnSurface"
+                android:textSize="16sp"
+                android:layout_marginStart="12dp" />
+            <TextView
+                android:id="@+id/text_audio_default_volume_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/colorOnSurfaceVariant"
+                tools:text="100%" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_audio_default_volume_desc"
+            android:textColor="@color/colorOnSurfaceVariant"
+            android:textSize="12sp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp" />
+
+        <SeekBar
+            android:id="@+id/seekbar_audio_default_volume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:background="@drawable/focus_background"
+            android:padding="12dp"
+            android:layout_marginBottom="8dp"
+            android:thumbTint="@color/tv_thumb_selector"
+            android:progressTint="@color/tv_thumb_selector"
+            android:progressBackgroundTint="@color/tv_track_selector" />
+
+        <Button
+            android:id="@+id/btn_test_audio_sound"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_audio_test_sound"
+            android:focusable="true"
+            android:background="@drawable/focus_background"
+            android:padding="12dp"
+            android:gravity="start|center_vertical"
+            android:textAllCaps="false"
+            android:textColor="@color/colorOnSurface" />
+    </LinearLayout>
+
+    <!-- Section 2: Text-to-Speech (TTS) -->
+    <TextView
+        style="@style/SettingsSectionHeader"
+        android:text="@string/settings_audio_section_tts" />
+
+    <LinearLayout style="@style/SettingsSectionCard">
+        <LinearLayout
+            android:id="@+id/audio_tts_toggles_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/btn_test_audio_tts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_audio_test_tts"
+            android:focusable="true"
+            android:background="@drawable/focus_background"
+            android:padding="12dp"
+            android:layout_marginBottom="12dp"
+            android:gravity="start|center_vertical"
+            android:textAllCaps="false"
+            android:textColor="@color/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_audio_open_tts_settings_desc"
+            android:textColor="@color/colorOnSurfaceVariant"
+            android:textSize="12sp"
+            android:layout_marginStart="12dp"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btn_open_tts_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_audio_open_tts_settings"
+            android:focusable="true"
+            android:background="@drawable/focus_background"
+            android:padding="12dp"
+            android:gravity="start|center_vertical"
+            android:textAllCaps="false"
+            android:textColor="@color/colorOnSurface" />
+    </LinearLayout>
+
+    <!-- Section 3: General -->
+    <TextView
+        style="@style/SettingsSectionHeader"
+        android:text="@string/settings_audio_section_general" />
+
+    <LinearLayout style="@style/SettingsSectionCard">
+        <LinearLayout
+            android:id="@+id/audio_general_toggles_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+</LinearLayout>

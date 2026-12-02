@@ -83,7 +83,7 @@ class NotificationManager(
     )
 
     private val simulator = PopupLayoutSimulator(context)
-    private val presenter = PopupSlotPresenter(this, context, handler, overlayHost, simulator)
+    internal val presenter = PopupSlotPresenter(this, context, handler, overlayHost, simulator)
 
     val watchdogCleanups = AtomicLong(0)
     val popupsShown = AtomicLong(0)
@@ -96,9 +96,10 @@ class NotificationManager(
     @Volatile var lastMediaError: String? = null
         private set
 
-    var onPopupShown: ((PopupProps) -> Unit)? = null
-    /** Callback invoked when an active popup is replaced in-place with updated props. */
-    var onPopupReplaced: ((PopupProps, String?) -> Unit)? = null
+    /** Callback invoked when a popup becomes visible on screen with `(props, slotKey)`. */
+    var onPopupShown: ((PopupProps, String) -> Unit)? = null
+    /** Callback invoked when an active popup is replaced in-place with `(newProps, oldProps, slotKey)`. */
+    var onPopupReplaced: ((PopupProps, PopupProps, String) -> Unit)? = null
     var onPopupRemoved: ((String, String) -> Unit)? = null
     /** Callback invoked when the overall notification display/queue active state changes. */
     var onStateChanged: ((Boolean) -> Unit)? = null

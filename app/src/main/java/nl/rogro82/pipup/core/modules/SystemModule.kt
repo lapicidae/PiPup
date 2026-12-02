@@ -19,6 +19,7 @@ import nl.rogro82.pipup.core.ModuleContext
 import nl.rogro82.pipup.core.NotificationManager
 import nl.rogro82.pipup.core.PayloadParser
 import nl.rogro82.pipup.core.PiPupModule
+import nl.rogro82.pipup.core.PopupAudioProvider
 import nl.rogro82.pipup.core.PowerController
 import nl.rogro82.pipup.getLocalizedContext
 import nl.rogro82.pipup.showToast
@@ -257,23 +258,41 @@ class SystemModule : PiPupModule {
         val id = session.parameters["id"]?.firstOrNull()
         val all = PayloadParser.parseFlexibleBoolean(session.parameters["all"]?.firstOrNull()) == true
         val current = PayloadParser.parseFlexibleBoolean(session.parameters["current"]?.firstOrNull()) == true
-        val nm = moduleContext?.notificationManager ?: return NanoHTTPD.newFixedLengthResponse("Service not ready")
+        val audioOnly = PayloadParser.parseFlexibleBoolean(session.parameters["audio"]?.firstOrNull()) == true
+        val mc = moduleContext
+        val nm = mc?.notificationManager ?: return NanoHTTPD.newFixedLengthResponse("Service not ready")
 
         val msg = when {
-            !all && id != null -> when (nm.cancelById(id)) {
-                NotificationManager.CancelResult.CANCELLED_ACTIVE -> "OK: Cancelled"
-                NotificationManager.CancelResult.REMOVED_FROM_QUEUE -> "OK: Removed from queue"
-                NotificationManager.CancelResult.NOT_FOUND -> {
-                    if (!nm.isDisplaying()) "OK: Nothing to cancel" else "ID not found: $id"
-                }
-            }
-            !all && current -> if (nm.cancelCurrent()) "OK: Cancelled" else "OK: Nothing to cancel"
-            else -> {
-                val isDisplaying = nm.isDisplaying()
-                nm.cancelAll()
-                if (isDisplaying) "OK: Cancelled" else "OK: Nothing to cancel"
-            }
+            all -> cancelAllMessage(nm, mc)
+            id != null -> cancelByIdMessage(nm, id)
+            current -> if (nm.cancelCurrent()) "OK: Cancelled" else "OK: Nothing to cancel"
+            audioOnly -> cancelAudioOnlyMessage(mc)
+            else -> cancelAllMessage(nm, mc)
         }
         return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "text/plain", msg)
     }
+
+    private fun cancelByIdMessage(nm: NotificationManager, id: String): String = when (nm.cancelById(id)) {
+        NotificationManager.CancelResult.CANCELLED_ACTIVE -> "OK: Cancelled"
+        NotificationManager.CancelResult.REMOVED_FROM_QUEUE -> "OK: Removed from queue"
+        NotificationManager.CancelResult.NOT_FOUND -> {
+            if (!nm.isDisplaying()) "OK: Nothing to cancel" else "ID not found: $id"
+        }
+    }
+
+    private fun cancelAllMessage(nm: NotificationManager, mc: ModuleContext): String {
+        val isDisplaying = nm.isDisplaying()
+        nm.cancelAll()
+        val stoppedAudio = stopActiveAudio(mc)
+        return if (isDisplaying || stoppedAudio) "OK: Cancelled" else "OK: Nothing to cancel"
+    }
+
+    private fun cancelAudioOnlyMessage(mc: ModuleContext): String =
+        if (stopActiveAudio(mc)) "OK: Audio cancelled" else "OK: Nothing to cancel"
+
+    private fun stopActiveAudio(mc: ModuleContext): Boolean =
+        (mc.androidContext.applicationContext as? PiPupApp)
+            ?.moduleManager
+            ?.getActiveCapability<PopupAudioProvider>(activate = false)
+            ?.stopAudio() == true
 }

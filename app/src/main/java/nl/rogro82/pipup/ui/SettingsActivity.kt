@@ -100,6 +100,7 @@ class SettingsActivity : AppCompatActivity() {
         (SettingsActivity, AppSettings, PiPupModule, (Boolean) -> Unit, ViewGroup) -> SubmenuController,
         >(
         R.layout.submenu_vendor to ::VendorSubmenu,
+        R.layout.submenu_audio to ::AudioSubmenu,
         R.layout.submenu_module_dynamic to ::ModuleSubmenu,
     )
 
@@ -351,20 +352,22 @@ class SettingsActivity : AppCompatActivity() {
         handler.postDelayed({
             isInitializing = false
 
-            if (shouldFocusSubmenuOnStart) {
-                focusFirstInSubmenu()
-                shouldFocusSubmenuOnStart = false
-                return@postDelayed
+            val savedTarget = if (lastFocusedViewId != View.NO_ID) {
+                findViewById<View>(lastFocusedViewId)?.takeIf { it.isFocusable && it.isVisible }
+            } else {
+                null
             }
+            lastFocusedViewId = View.NO_ID
 
-            if (lastFocusedViewId != View.NO_ID) {
-                val target = findViewById<View>(lastFocusedViewId)
-                if (target != null && target.isFocusable && target.isVisible) {
-                    target.requestFocus()
-                    return@postDelayed
+            when {
+                shouldFocusSubmenuOnStart -> {
+                    focusFirstInSubmenu()
+                    shouldFocusSubmenuOnStart = false
                 }
+                savedTarget != null -> savedTarget.requestFocus()
+                binding.submenuContainer.findFocus() != null -> Unit
+                else -> ensureFocus(currentNavId)
             }
-            ensureFocus(currentNavId)
         }, POST_RESUME_FOCUS_DELAY_MS)
     }
 

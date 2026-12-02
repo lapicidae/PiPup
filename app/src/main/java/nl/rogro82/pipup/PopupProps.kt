@@ -71,7 +71,12 @@ data class PopupProps(
     val dismissOnBack: Boolean = false,
     val closeButton: String? = null,
     val closeButtonTimeout: Int? = null,
-    val closeButtonSize: Int? = null
+    val closeButtonSize: Int? = null,
+    val sound: String? = null,
+    val soundVolume: Float? = null,
+    val tts: String? = null,
+    val ttsLanguage: String? = null,
+    val ttsExtendDuration: Boolean? = null
 ) {
     /** Effective animation type index (`0` when unset). */
     val effectiveAnimationType: Int
@@ -251,6 +256,12 @@ data class PopupProps(
         const val ICON_WIDTH_STEP_PX = 8
         /** Maximum UTF-16 length accepted for a non-URI emoji/glyph `icon` value. */
         const val MAX_ICON_EMOJI_CHARS = 16
+        /** Keyword selecting the bundled notification chime audio resource. */
+        const val SOUND_DEFAULT = "default"
+        /** Minimum allowed relative notification sound volume (`0.0`). */
+        const val SOUND_VOLUME_MIN = 0f
+        /** Maximum allowed relative notification sound volume (`1.0`). */
+        const val SOUND_VOLUME_MAX = 1f
         /** Default border width in pixels when `borderColor` is specified without `borderWidth`. */
         const val DEFAULT_EXPLICIT_BORDER_WIDTH = 4
         /** Default corner radius in pixels when an urgency border preset is applied. */
@@ -307,7 +318,7 @@ data class PopupProps(
 
         private fun PopupProps.withExtendedJsonFields(j: JSONObject): PopupProps = copy(
             urgency = parseUrgency(JsonFields.optNullableString(j, "urgency")),
-            opacity = parseOpacity(JsonFields.optRaw(j, "opacity")),
+            opacity = parseUnitFloat(JsonFields.optRaw(j, "opacity")),
             bringToFront = j.optBoolean("bringToFront", false),
             dismissScreensaver = j.optBoolean("dismissScreensaver", true),
             showProgress = j.optBoolean("showProgress", false),
@@ -336,6 +347,11 @@ data class PopupProps(
             closeButton = JsonFields.optRaw(j, "closeButton")?.let { parseCloseButton(it) },
             closeButtonTimeout = JsonFields.optRaw(j, "closeButtonTimeout")?.let { parseCloseButtonTimeout(it) },
             closeButtonSize = JsonFields.optRaw(j, "closeButtonSize")?.let { parseCloseButtonSize(it) },
+            sound = JsonFields.optNullableString(j, "sound")?.trim()?.takeIf { it.isNotEmpty() },
+            soundVolume = parseUnitFloat(JsonFields.optRaw(j, "soundVolume")),
+            tts = JsonFields.optNullableString(j, "tts")?.trim()?.takeIf { it.isNotEmpty() },
+            ttsLanguage = JsonFields.optNullableString(j, "ttsLanguage")?.trim()?.takeIf { it.isNotEmpty() },
+            ttsExtendDuration = JsonFields.optNullableBoolean(j, "ttsExtendDuration"),
         )
 
         private object JsonFields {
@@ -561,10 +577,11 @@ data class PopupProps(
         fun parseUrgency(raw: String?): String? =
             raw?.trim()?.lowercase()?.takeIf { it in URGENCY_PRESETS }
 
-        /** Parses a popup opacity value (`0.0..1.0`), or null if unset/invalid. */
-        fun parseOpacity(raw: Any?): Float? = when (raw) {
-            is Number -> raw.toFloat().takeIf { !it.isNaN() }?.coerceIn(0f, 1f)
-            is String -> raw.trim().toFloatOrNull()?.takeIf { !it.isNaN() }?.coerceIn(0f, 1f)
+        /** Parses a finite unit-interval float (`0.0..1.0`, e.g. `opacity` or `soundVolume`), or null if invalid. */
+        fun parseUnitFloat(raw: Any?): Float? = when (raw) {
+            is Number -> raw.toFloat().takeIf { it.isFinite() }?.coerceIn(SOUND_VOLUME_MIN, SOUND_VOLUME_MAX)
+            is String -> raw.trim().toFloatOrNull()?.takeIf { it.isFinite() }
+                ?.coerceIn(SOUND_VOLUME_MIN, SOUND_VOLUME_MAX)
             else -> null
         }
 
@@ -703,6 +720,11 @@ data class PopupProps(
         closeButton?.let { j.put("closeButton", it) }
         closeButtonTimeout?.let { j.put("closeButtonTimeout", it) }
         closeButtonSize?.let { j.put("closeButtonSize", it) }
+        sound?.let { j.put("sound", it) }
+        soundVolume?.let { j.put("soundVolume", it.toDouble()) }
+        tts?.let { j.put("tts", it) }
+        ttsLanguage?.let { j.put("ttsLanguage", it) }
+        ttsExtendDuration?.let { j.put("ttsExtendDuration", it) }
     }
 
     private fun serializeMedia(m: Media): JSONObject {

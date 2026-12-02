@@ -46,6 +46,7 @@ import java.util.Locale
 import nl.rogro82.pipup.applyAppLocaleAndTheme
 import nl.rogro82.pipup.core.ModuleContext
 import nl.rogro82.pipup.core.NotificationManager
+import nl.rogro82.pipup.core.PopupAudioProvider
 import nl.rogro82.pipup.core.PowerController
 import nl.rogro82.pipup.core.VideoDecoderPolicy
 import nl.rogro82.pipup.core.WebServer
@@ -112,6 +113,8 @@ class PipUpService : Service() {
         /** The port on which the internal WebServer listens. */
         const val SERVER_PORT = 7979
 
+        private val MANUAL_DISMISS_REASONS = setOf("close", "back", "button", "cancelled")
+
         @SuppressLint("StaticFieldLeak")
         private var instance: PipUpService? = null
 
@@ -121,20 +124,28 @@ class PipUpService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val settings = PiPupApp.settings
+    @Volatile
+    private var activeAudioSlotKey: String? = null
 
     private lateinit var webServer: WebServer
     /** The notification manager responsible for displaying and queueing popups. */
     val notificationManager by lazy {
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager
         NotificationManager(this, wm).apply {
-            onPopupShown = { props ->
+            onPopupShown = { props, slotKey ->
                 emit("popup_shown", mapOf("shownId" to props.id))
+                triggerPopupAudio(slotKey, props, previous = null)
             }
-            onPopupReplaced = { props, replacedId ->
-                emit("popup_replaced", mapOf("shownId" to props.id, "replacedId" to replacedId))
+            onPopupReplaced = { props, oldProps, slotKey ->
+                emit("popup_replaced", mapOf("shownId" to props.id, "replacedId" to oldProps.id))
+                triggerPopupAudio(slotKey, props, previous = oldProps)
             }
             onPopupRemoved = { reason, removedId ->
                 emit("popup_removed", mapOf("reason" to reason, "removedId" to removedId))
+                if (reason in MANUAL_DISMISS_REASONS && removedId == activeAudioSlotKey) {
+                    activeAudioSlotKey = null
+                    moduleManager.getActiveCapability<PopupAudioProvider>(activate = false)?.stopAudio()
+                }
             }
             onStateChanged = {
                 notifyLocalStateChange()
@@ -542,8 +553,8 @@ class PipUpService : Service() {
             "indefinite" to (last.duration <= 0),
             "muted" to mediaMuted(last),
             "media" to mediaInfo(last),
-            "tts" to false,
-            "sound" to false,
+            "tts" to !last.tts.isNullOrBlank(),
+            "sound" to !last.sound.isNullOrBlank(),
             "animation" to last.effectiveAnimationType,
             "buttons" to last.buttons.size,
             "firstFrameMs" to notificationManager.lastFirstFrameMs,
@@ -677,6 +688,29 @@ class PipUpService : Service() {
                     conn?.disconnect()
                 } catch (_: Exception) {}
             }
+        }
+    }
+
+    private fun triggerPopupAudio(slotKey: String, props: PopupProps, previous: PopupProps?) {
+        val sound = props.sound?.takeIf { !props.isPreview && previous == null && it.isNotBlank() }
+        val tts = props.tts?.takeIf { !props.isPreview && it.isNotBlank() && it != previous?.tts }
+        if (sound == null && tts == null) return
+        val provider = moduleManager.getActiveCapability<PopupAudioProvider>() ?: return
+
+        val releaseHold = if (provider.shouldExtendPopupDuration(tts, props.ttsExtendDuration)) {
+            notificationManager.presenter.acquireAutoDismissHold(slotKey)
+        } else {
+            null
+        }
+        val previousSlotKey = activeAudioSlotKey
+        activeAudioSlotKey = slotKey
+        val started = provider.playForPopup(sound, props.soundVolume, tts, props.ttsLanguage) {
+            if (activeAudioSlotKey == slotKey) activeAudioSlotKey = null
+            releaseHold?.invoke()
+        }
+        if (!started) {
+            if (activeAudioSlotKey == slotKey) activeAudioSlotKey = previousSlotKey
+            releaseHold?.invoke()
         }
     }
 

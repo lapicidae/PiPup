@@ -5,6 +5,7 @@ import com.bumptech.glide.Glide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import nl.rogro82.pipup.core.ModuleManager
+import nl.rogro82.pipup.core.modules.AudioModule
 import nl.rogro82.pipup.core.modules.DiscoveryModule
 import nl.rogro82.pipup.core.modules.MediaModule
 import nl.rogro82.pipup.core.modules.PowerModule
@@ -45,6 +46,7 @@ class PiPupApp : Application() {
         moduleManager.registerModule(PowerModule())
         moduleManager.registerModule(DiscoveryModule())
         moduleManager.registerModule(MediaModule())
+        moduleManager.registerModule(AudioModule())
         moduleManager.registerModule(VendorModule())
 
         if (BuildConfig.DEBUG) {

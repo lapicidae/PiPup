@@ -29,6 +29,7 @@ import nl.rogro82.pipup.core.ModuleSettingDefinition
 import nl.rogro82.pipup.core.PiPupModule
 import nl.rogro82.pipup.core.SettingCategory
 import nl.rogro82.pipup.core.SettingType
+import nl.rogro82.pipup.core.modules.AudioModule
 import nl.rogro82.pipup.findActivity
 import nl.rogro82.pipup.showHexInputDialog
 
@@ -190,6 +191,8 @@ abstract class SubmenuBase(
             R.id.seekbar_button_size -> "${bar.progress + PopupProps.TEXT_SIZE_UI_MIN} sp"
             R.id.seekbar_icon_width ->
                 "${PopupProps.ICON_WIDTH_MIN + bar.progress * PopupProps.ICON_WIDTH_STEP_PX} px"
+            R.id.seekbar_audio_default_volume ->
+                "${bar.progress * AudioModule.VOLUME_STEP_PERCENT}%"
             else -> context.getString(R.string.settings_slider_value_format, bar.progress, bar.max)
         }
     }
@@ -439,6 +442,7 @@ abstract class SubmenuBase(
             R.id.seekbar_buffer_ms,
             R.id.seekbar_close_button_size,
             R.id.seekbar_close_button_timeout,
+            R.id.seekbar_audio_default_volume,
         )
     }
 }

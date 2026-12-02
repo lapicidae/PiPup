@@ -254,6 +254,30 @@
     <string name="settings_module_media_resource_mode_desc">Controls engine lifecycle. \'Eco\' loads WebView on demand; \'Performance\' keeps it active in background.</string>
     <string name="settings_module_media_resource_mode_eco">Eco</string>
     <string name="settings_module_media_resource_mode_performance">Performance</string>
+
+    <!-- Module: Audio & Speech -->
+    <string name="settings_module_audio">Audio &amp; Speech</string>
+    <string name="settings_module_audio_desc">Enables notification sounds and Text-to-Speech announcements for popups.</string>
+    <string name="settings_module_audio_resource_mode">TTS Engine Mode</string>
+    <string name="settings_module_audio_resource_mode_desc">Controls Text-to-Speech engine lifecycle. \'Eco\' releases TTS immediately after speaking; \'Performance\' keeps it warm.</string>
+    <string name="settings_audio_section_sound">Notification Sound</string>
+    <string name="settings_audio_default_volume">Default Sound Volume</string>
+    <string name="settings_audio_default_volume_desc">Fallback volume used when a request omits soundVolume (relative to TV notification volume).</string>
+    <string name="settings_audio_test_sound">Test Notification Chime</string>
+    <string name="settings_audio_section_tts">Text-to-Speech (TTS)</string>
+    <string name="settings_audio_extend_duration_tts">Keep Popup Open During TTS</string>
+    <string name="settings_audio_extend_duration_tts_desc">Extend popup display duration automatically until Text-to-Speech finishes speaking.</string>
+    <string name="settings_audio_buffered_tts">Buffered TTS Playback</string>
+    <string name="settings_audio_buffered_tts_desc">Pre-render speech via MediaPlayer to avoid crackling and dropouts. Disable for direct low-latency streaming.</string>
+    <string name="settings_audio_test_tts">Test Text-to-Speech</string>
+    <string name="settings_audio_test_tts_sample">PiPup audio and speech output is working.</string>
+    <string name="settings_audio_open_tts_settings">System TTS Settings</string>
+    <string name="settings_audio_open_tts_settings_desc">Configure the Android voice engine, speech rate, and default language.</string>
+    <string name="settings_audio_tts_settings_unavailable_toast">System TTS settings are not available on this device.</string>
+    <string name="settings_audio_section_general">General</string>
+    <string name="settings_audio_ducking">Audio Ducking</string>
+    <string name="settings_audio_ducking_desc">Briefly lower other TV playback volume while audio plays. Disable if your TV has HDMI audio glitches.</string>
+    <string name="settings_audio_service_unavailable_toast">PiPup service is not running.</string>
     <string name="admin_enabled">Device Administrator enabled</string>
     <string name="admin_disabled">Device Administrator disabled</string>
     <string name="permission_admin_explanation">Put the TV screen into standby remotely.</string>
