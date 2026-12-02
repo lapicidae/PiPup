@@ -1,7 +1,12 @@
 package nl.rogro82.pipup
 
+import android.media.MediaCodec
+import androidx.annotation.OptIn
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.mediacodec.MediaCodecRenderer
 import nl.rogro82.pipup.core.VideoDecoderPolicy
+import nl.rogro82.pipup.core.VideoDecoderPolicy.Decision
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -65,61 +70,61 @@ class VideoDecoderPolicyTest {
     @Test
     fun testResolveDecision() {
         // Explicit softwareDecoder = true -> software-only, no further fallback
-        val forcedSw = VideoDecoderPolicy.resolveDecision(
+        assertDecision(
+            expected = Decision(useSoftware = true, softwareOnly = true, allowRuntimeFallback = false),
             softwareDecoder = true,
             fallbackAttempt = false,
             autoSoftware = false,
         )
-        assertEquals(
-            VideoDecoderPolicy.Decision(useSoftware = true, softwareOnly = true, allowRuntimeFallback = false),
-            forcedSw,
-        )
 
         // Explicit softwareDecoder = false -> hardware, disables auto & runtime fallback
-        val forcedHw = VideoDecoderPolicy.resolveDecision(
+        assertDecision(
+            expected = Decision(useSoftware = false, softwareOnly = false, allowRuntimeFallback = false),
             softwareDecoder = false,
             fallbackAttempt = false,
             autoSoftware = true,
         )
-        assertEquals(
-            VideoDecoderPolicy.Decision(useSoftware = false, softwareOnly = false, allowRuntimeFallback = false),
-            forcedHw,
-        )
 
         // Auto mode on affected chipset (autoSoftware = true) -> software-preferred
-        val autoSw = VideoDecoderPolicy.resolveDecision(
+        assertDecision(
+            expected = Decision(useSoftware = true, softwareOnly = false, allowRuntimeFallback = false),
             softwareDecoder = null,
             fallbackAttempt = false,
             autoSoftware = true,
         )
-        assertEquals(
-            VideoDecoderPolicy.Decision(useSoftware = true, softwareOnly = false, allowRuntimeFallback = false),
-            autoSw,
-        )
 
         // Auto mode on normal device -> hardware with one-shot runtime fallback enabled
-        val autoHw = VideoDecoderPolicy.resolveDecision(
+        assertDecision(
+            expected = Decision(useSoftware = false, softwareOnly = false, allowRuntimeFallback = true),
             softwareDecoder = null,
             fallbackAttempt = false,
             autoSoftware = false,
         )
-        assertEquals(
-            VideoDecoderPolicy.Decision(useSoftware = false, softwareOnly = false, allowRuntimeFallback = true),
-            autoHw,
-        )
 
         // Runtime fallback attempt -> strictly software-only, no second fallback loop
-        val fallbackSw = VideoDecoderPolicy.resolveDecision(
+        assertDecision(
+            expected = Decision(useSoftware = true, softwareOnly = true, allowRuntimeFallback = false),
             softwareDecoder = null,
             fallbackAttempt = true,
             autoSoftware = false,
         )
-        assertEquals(
-            VideoDecoderPolicy.Decision(useSoftware = true, softwareOnly = true, allowRuntimeFallback = false),
-            fallbackSw,
-        )
     }
 
+    private fun assertDecision(
+        expected: Decision,
+        softwareDecoder: Boolean?,
+        fallbackAttempt: Boolean,
+        autoSoftware: Boolean,
+    ) {
+        val actual = VideoDecoderPolicy.resolveDecision(
+            softwareDecoder = softwareDecoder,
+            fallbackAttempt = fallbackAttempt,
+            autoSoftware = autoSoftware,
+        )
+        assertEquals(expected, actual)
+    }
+
+    @OptIn(UnstableApi::class)
     @Test
     fun testIsVideoDecoderError() {
         assertTrue(VideoDecoderPolicy.isVideoDecoderError(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED, null))
@@ -129,13 +134,13 @@ class VideoDecoderPolicyTest {
         assertTrue(
             VideoDecoderPolicy.isVideoDecoderError(
                 PlaybackException.ERROR_CODE_UNSPECIFIED,
-                "android.media.MediaCodec\$CodecException",
+                MediaCodec.CodecException::class.java.name,
             ),
         )
         assertTrue(
             VideoDecoderPolicy.isVideoDecoderError(
                 PlaybackException.ERROR_CODE_UNSPECIFIED,
-                "androidx.media3.exoplayer.mediacodec.MediaCodecRenderer\$DecoderInitializationException",
+                MediaCodecRenderer.DecoderInitializationException::class.java.name,
             ),
         )
 
