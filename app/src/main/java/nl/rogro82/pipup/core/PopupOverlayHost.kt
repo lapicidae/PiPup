@@ -192,8 +192,9 @@ internal class PopupOverlayHost(
         val params = overlayView.layoutParams as? WindowManager.LayoutParams ?: return
         val targetFlags = computeOverlayFlags()
 
-        if (params.flags != targetFlags) {
+        if (params.flags != targetFlags || params.alpha != 1f) {
             params.flags = targetFlags
+            params.alpha = 1f
             applyFullscreenWindowAttributes(params)
             applyOverlayLayoutParams(overlayView, params)
         }
@@ -219,8 +220,9 @@ internal class PopupOverlayHost(
         val params = overlayView.layoutParams as? WindowManager.LayoutParams ?: return
         val idleFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        if (params.flags != idleFlags) {
+        if (params.flags != idleFlags || params.alpha != 0f) {
             params.flags = idleFlags
+            params.alpha = 0f
             applyOverlayLayoutParams(overlayView, params)
         }
     }
