@@ -208,6 +208,8 @@ class AppSettings(context: Context) {
         appContext.colorToHex(R.color.preset_gunmetal),
     )
     var defaultButtonCornerRadius by FloatPref("default_button_corner_radius", 20f)
+    /** Default action button layout mode (`auto`, `proportional`, `content`, or `equal`). */
+    var defaultButtonLayout by StringPref("default_button_layout", PopupProps.ButtonLayout.DEFAULT)
     /** The timeout in seconds for loading remote media. */
     var mediaTimeout by IntPref("media_timeout", 10)
     /** The number of retries for failed media loads. */
@@ -340,6 +342,7 @@ class AppSettings(context: Context) {
         val closeButton: String = "none",
         val closeButtonTimeout: Int = PopupProps.CLOSE_BUTTON_TIMEOUT_DEFAULT,
         val closeButtonSize: Int = PopupProps.CLOSE_BUTTON_SIZE_DEFAULT,
+        val buttonLayout: String = PopupProps.ButtonLayout.DEFAULT,
         val appTheme: Int,
         val advancedMode: Boolean,
         val moduleModes: Map<String, Int>,
@@ -393,6 +396,7 @@ class AppSettings(context: Context) {
                 put("closeButton", closeButton)
                 put("closeButtonTimeout", closeButtonTimeout)
                 put("closeButtonSize", closeButtonSize)
+                put("buttonLayout", buttonLayout)
                 put("appTheme", appTheme)
                 put("advancedMode", advancedMode)
                 put("moduleModes", JSONObject(moduleModes))
@@ -530,6 +534,9 @@ class AppSettings(context: Context) {
                 closeButtonSize = j.optParsed("closeButtonSize", base.closeButtonSize) {
                     PopupProps.parseCloseButtonSize(it) ?: PopupProps.CLOSE_BUTTON_SIZE_DEFAULT
                 },
+                buttonLayout = j.optParsed("buttonLayout", base.buttonLayout) {
+                    PopupProps.ButtonLayout.parse(it) ?: PopupProps.ButtonLayout.DEFAULT
+                },
                 moduleModeMedia = if (j.has("moduleModeMedia")) {
                     j.getInt("moduleModeMedia")
                 } else {
@@ -581,6 +588,7 @@ class AppSettings(context: Context) {
             closeButton = closeButton,
             closeButtonTimeout = closeButtonTimeout,
             closeButtonSize = closeButtonSize,
+            buttonLayout = defaultButtonLayout,
             appTheme = appTheme,
             advancedMode = advancedMode,
             moduleModes = modes,
@@ -641,6 +649,7 @@ class AppSettings(context: Context) {
             PopupProps.CLOSE_BUTTON_SIZE_MIN,
             PopupProps.CLOSE_BUTTON_SIZE_MAX
         )
+        defaultButtonLayout = PopupProps.ButtonLayout.parse(data.buttonLayout) ?: PopupProps.ButtonLayout.DEFAULT
         applySystemAndUpdateSettings(data)
         cachedFullBgColor = null
     }
@@ -782,6 +791,7 @@ class AppSettings(context: Context) {
         closeButton = original.closeButton ?: closeButton,
         closeButtonTimeout = original.closeButtonTimeout ?: closeButtonTimeout,
         closeButtonSize = original.closeButtonSize ?: closeButtonSize,
+        buttonLayout = original.buttonLayout ?: defaultButtonLayout,
     )
 
     private fun <T> T.orIfDefault(sentinel: T, fallback: T): T = if (this == sentinel) fallback else this

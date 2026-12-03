@@ -41,8 +41,30 @@ class ButtonSubmenu(
             settings.defaultButtonCornerRadius = it.toFloat()
         }
 
+        bindButtonLayoutControl(root)
         bindButtonColorControls(root)
         bindCloseButtonControls(root)
+    }
+
+    private fun bindButtonLayoutControl(root: View) {
+        val suffix = context.getString(R.string.settings_default_suffix)
+        val layoutItems = listOf(
+            context.getString(R.string.settings_button_layout_auto),
+            context.getString(R.string.settings_button_layout_proportional),
+            context.getString(R.string.settings_button_layout_content),
+            context.getString(R.string.settings_button_layout_equal),
+        ).mapIndexed { i, s ->
+            if (PopupProps.ButtonLayout.MODES.getOrNull(i) == PopupProps.ButtonLayout.DEFAULT) "$s $suffix" else s
+        }
+        val currentIdx = PopupProps.ButtonLayout.MODES.indexOf(settings.defaultButtonLayout).coerceAtLeast(0)
+        val adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, layoutItems).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        setupSpinner(root, R.id.spinner_button_layout, adapter, currentIdx) {
+            settings.defaultButtonLayout = PopupProps.ButtonLayout.MODES.getOrElse(it) {
+                PopupProps.ButtonLayout.DEFAULT
+            }
+        }
     }
 
     private data class ColorControlSpec(

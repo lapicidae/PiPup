@@ -118,6 +118,7 @@ internal class SettingsPreviewController(
             buttonFocusTextColor = settings.defaultButtonFocusTextColor,
             buttonBorderColor = settings.defaultButtonBorderColor,
             buttonCornerRadius = settings.defaultButtonCornerRadius,
+            buttonLayout = settings.defaultButtonLayout,
             closeButton = settings.closeButton,
             closeButtonSize = settings.closeButtonSize,
             isPreview = true,

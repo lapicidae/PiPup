@@ -58,6 +58,11 @@
     <string name="settings_button_style">Button-Stil</string>
     <string name="settings_button_text_size">Button-Schriftgröße (sp)</string>
     <string name="settings_button_radius">Eckenradius (px)</string>
+    <string name="settings_button_layout">Button-Aufteilung</string>
+    <string name="settings_button_layout_auto">Adaptiv (Proportional, stapelt bei Platzmangel)</string>
+    <string name="settings_button_layout_proportional">Proportional (Volle Breite)</string>
+    <string name="settings_button_layout_content">Inhaltsbasiert</string>
+    <string name="settings_button_layout_equal">Gleich breit</string>
     <string name="settings_button_fill_color">Button-Füllfarbe</string>
     <string name="settings_button_focus_color">Button-Fokusfarbe</string>
     <string name="settings_button_text_color">Button-Textfarbe</string>

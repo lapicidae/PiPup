@@ -237,6 +237,7 @@ class PayloadParser(private val context: Context) {
         closeButton = PopupProps.parseCloseButton(parms.firstVal("closeButton")),
         closeButtonTimeout = PopupProps.parseCloseButtonTimeout(parms.firstVal("closeButtonTimeout")),
         closeButtonSize = PopupProps.parseCloseButtonSize(parms.firstVal("closeButtonSize")),
+        buttonLayout = PopupProps.ButtonLayout.parse(parms.firstVal("buttonLayout")),
         sound = parms.firstVal("sound")?.trim()?.takeIf { it.isNotEmpty() },
         soundVolume = PopupProps.parseUnitFloat(parms.firstVal("soundVolume")),
         tts = parms.firstVal("tts")?.trim()?.takeIf { it.isNotEmpty() },

@@ -58,6 +58,7 @@ data class PopupProps(
     val buttonFocusTextColor: String? = null,
     val buttonBorderColor: String? = null,
     val buttonCornerRadius: Float? = null,
+    val buttonLayout: String? = null,
     val buttonsInline: Boolean = false,
     val isPreview: Boolean = false,
     val isInternalUpdateAction: Boolean = false,
@@ -158,6 +159,28 @@ data class PopupProps(
 
     /** Action button definition displayed at the bottom of a popup. */
     data class Button(val id: String, val label: String)
+
+    /** Supported action button sizing modes (`auto`, `proportional`, `content`, `equal`). */
+    object ButtonLayout {
+        /** Adaptive layout: proportional side-by-side, stacking vertically on overflow. */
+        const val AUTO = "auto"
+        /** Proportional single-row layout sharing remaining width after natural text widths. */
+        const val PROPORTIONAL = "proportional"
+        /** Content-sized (M3) layout hugging each button label, centered in the row. */
+        const val CONTENT = "content"
+        /** Equal-width layout matching the widest button up to max popup width, stacking on overflow. */
+        const val EQUAL = "equal"
+        /** Default action button layout mode. */
+        const val DEFAULT = AUTO
+        /** Ordered mode keys matching the settings spinner order. */
+        val MODES = listOf(AUTO, PROPORTIONAL, CONTENT, EQUAL)
+
+        /** Parses a raw button layout value into a canonical mode key, or `null` if invalid. */
+        fun parse(raw: Any?): String? {
+            val normalized = (raw as? String)?.trim()?.lowercase() ?: return null
+            return normalized.takeIf { it in MODES }
+        }
+    }
 
     /** Constants, defaults, and JSON/field parsing helpers for [PopupProps]. */
     companion object {
@@ -334,6 +357,7 @@ data class PopupProps(
             buttonBorderColor = JsonFields.optNullableString(j, "buttonBorderColor"),
             buttonCornerRadius = JsonFields.optNullableFloat(j, "buttonCornerRadius")
                 ?.coerceIn(0f, BUTTON_CORNER_RADIUS_MAX_DP),
+            buttonLayout = ButtonLayout.parse(JsonFields.optNullableString(j, "buttonLayout")),
             buttonsInline = j.optBoolean("buttonsInline", false),
             stack = StackDirection.parse(JsonFields.optNullableString(j, "stack")),
             liveBadge = JsonFields.optNullableBoolean(j, "liveBadge"),
@@ -704,6 +728,7 @@ data class PopupProps(
         j.put("buttonFocusTextColor", buttonFocusTextColor ?: JSONObject.NULL)
         j.put("buttonBorderColor", buttonBorderColor ?: JSONObject.NULL)
         j.put("buttonCornerRadius", buttonCornerRadius ?: JSONObject.NULL)
+        buttonLayout?.let { j.put("buttonLayout", it) }
         j.put("buttonsInline", buttonsInline)
         j.put("isInternalUpdateAction", isInternalUpdateAction)
         j.put("stack", stack ?: JSONObject.NULL)

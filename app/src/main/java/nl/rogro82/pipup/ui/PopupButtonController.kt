@@ -99,10 +99,11 @@ internal class PopupButtonController(
 
         if (props.buttons.isEmpty()) return
 
-        val buttonRow = createButtonRowContainer(props, isFullBleed)
+        val metrics = ButtonMetrics(context, resolveButtonSize(props), resolveLayoutMode(props))
+        val buttonRow = createButtonRowContainer(props, isFullBleed, metrics)
         var firstButton: Button? = null
         props.buttons.forEachIndexed { index, btn ->
-            val button = createActionButton(props, btn, isFirst = index == 0, onButton = onButton)
+            val button = createActionButton(props, btn, metrics, isFirst = index == 0, onButton = onButton)
             if (firstButton == null) firstButton = button
             buttonRow.addView(button)
         }
@@ -152,8 +153,21 @@ internal class PopupButtonController(
         }
     }
 
-    private fun createButtonRowContainer(props: PopupProps, isFullBleed: Boolean): LinearLayout =
-        LinearLayout(context).apply {
+    private fun createButtonRowContainer(
+        props: PopupProps,
+        isFullBleed: Boolean,
+        metrics: ButtonMetrics,
+    ): LinearLayout {
+        val maxTextWidth = props.scaleValue(context, PopupProps.MAX_TEXT_WIDTH_PX)
+        val mediaWidth = props.rawMediaWidth()?.let { props.scaleValue(context, it) } ?: 0
+        val maxRowWidth = maxOf(maxTextWidth, mediaWidth)
+        return AdaptiveButtonRow(
+            context,
+            metrics.layoutMode,
+            metrics.margin,
+            metrics.bottomMargin,
+            maxRowWidth,
+        ).apply {
             tag = BUTTON_ROW_TAG
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -171,17 +185,26 @@ internal class PopupButtonController(
                 topMargin = context.dpToPx(BUTTON_ROW_TOP_MARGIN_DP)
             }
         }
+    }
+
+    private fun resolveButtonSize(props: PopupProps): Float =
+        props.buttonSize?.takeIf { it >= MIN_BUTTON_SIZE_SP }
+            ?: settings.defaultButtonSize.takeIf { it >= MIN_BUTTON_SIZE_SP }
+            ?: (props.messageSize * FALLBACK_BUTTON_SIZE_RATIO)
+                .coerceIn(FALLBACK_BUTTON_SIZE_MIN_SP, FALLBACK_BUTTON_SIZE_MAX_SP)
+
+    private fun resolveLayoutMode(props: PopupProps): String =
+        PopupProps.ButtonLayout.parse(props.buttonLayout)
+            ?: PopupProps.ButtonLayout.parse(settings.defaultButtonLayout)
+            ?: PopupProps.ButtonLayout.DEFAULT
 
     private fun createActionButton(
         props: PopupProps,
         btn: PopupProps.Button,
+        metrics: ButtonMetrics,
         isFirst: Boolean,
         onButton: ((PopupProps.Button) -> Unit)?,
     ): Button {
-        val size = props.buttonSize?.takeIf { it >= MIN_BUTTON_SIZE_SP }
-            ?: settings.defaultButtonSize.takeIf { it >= MIN_BUTTON_SIZE_SP }
-            ?: (props.messageSize * FALLBACK_BUTTON_SIZE_RATIO)
-                .coerceIn(FALLBACK_BUTTON_SIZE_MIN_SP, FALLBACK_BUTTON_SIZE_MAX_SP)
         val normalTextColor = parseColorOrDefault(
             props.buttonTextColor ?: settings.defaultButtonTextColor,
             Color.WHITE,
@@ -190,11 +213,6 @@ internal class PopupButtonController(
             props.buttonFocusTextColor ?: settings.defaultButtonFocusTextColor,
             Color.WHITE,
         )
-        val scaleFactor = size / BUTTON_BASE_SIZE_SP
-        val padH = context.dpToPx((BUTTON_PAD_H_DP * scaleFactor).toInt()).coerceAtLeast(BUTTON_MIN_PAD_H_PX)
-        val padV = context.dpToPx((BUTTON_PAD_V_DP * scaleFactor).toInt()).coerceAtLeast(BUTTON_MIN_PAD_V_PX)
-        val margin = context.dpToPx((BUTTON_MARGIN_DP * scaleFactor).toInt()).coerceAtLeast(2)
-        val bottomMargin = context.dpToPx((BUTTON_MARGIN_BOTTOM_DP * scaleFactor).toInt()).coerceAtLeast(2)
         val previewFocused = props.isPreview && isFirst
 
         return Button(context).apply {
@@ -206,17 +224,29 @@ internal class PopupButtonController(
             } else {
                 setTextColor(createFocusColorStateList(normalTextColor, focusTextColor))
             }
-            textSize = size
+            textSize = metrics.size
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
-            setPadding(padH, padV, padH, padV)
+            setPadding(metrics.padH, metrics.padV, metrics.padH, metrics.padV)
+            minWidth = metrics.minWidth
+            minimumWidth = metrics.minWidth
             minHeight = context.dpToPx(BUTTON_MIN_HEIGHT_DP)
             background = createButtonBackground(props, forceFocused = previewFocused)
             setOnClickListener { if (!props.isPreview) onButton?.invoke(btn) }
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(margin, margin, margin, bottomMargin)
-            }
+            layoutParams = createInitialButtonLayoutParams(metrics)
+        }
+    }
+
+    private fun createInitialButtonLayoutParams(metrics: ButtonMetrics): LinearLayout.LayoutParams {
+        val width = if (metrics.layoutMode == PopupProps.ButtonLayout.EQUAL) {
+            0
+        } else {
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        }
+        val weight = if (metrics.layoutMode == PopupProps.ButtonLayout.CONTENT) 0f else 1f
+        return LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT, weight).apply {
+            setMargins(metrics.margin, metrics.margin, metrics.margin, metrics.bottomMargin)
         }
     }
 
@@ -403,6 +433,8 @@ internal class PopupButtonController(
         private const val BUTTON_MIN_PAD_H_PX = 8
         private const val BUTTON_MIN_PAD_V_PX = 4
         private const val BUTTON_MIN_HEIGHT_DP = 40
+        private const val BUTTON_MIN_WIDTH_DP = 64f
+        private const val BUTTON_MIN_WIDTH_FLOOR_DP = 48
         private const val BUTTON_MARGIN_DP = 8f
         private const val BUTTON_MARGIN_BOTTOM_DP = 4f
         private const val CLOSE_BUTTON_MARGIN_FULLSCREEN_DP = 16
@@ -412,6 +444,22 @@ internal class PopupButtonController(
         private const val CLOSE_BUTTON_REVEAL_ANIM_MS = 150L
         private const val CLOSE_BUTTON_FADE_OUT_ANIM_MS = 300L
         private const val MS_PER_SECOND = 1000L
+
+        /**
+         * Returns `true` when [mode] requires stacking multiple buttons vertically to avoid
+         * truncation inside [availableWidth]:
+         * - [PopupProps.ButtonLayout.AUTO]: stacks when the sum of [naturalWidths] exceeds [availableWidth].
+         * - [PopupProps.ButtonLayout.EQUAL]: stacks when `max(naturalWidths) * count` exceeds [availableWidth].
+         */
+        internal fun shouldStackButtons(
+            mode: String,
+            naturalWidths: List<Int>,
+            availableWidth: Int,
+        ): Boolean = naturalWidths.size > 1 && availableWidth > 0 && when (mode) {
+            PopupProps.ButtonLayout.AUTO -> naturalWidths.sum() > availableWidth
+            PopupProps.ButtonLayout.EQUAL -> naturalWidths.max() * naturalWidths.size > availableWidth
+            else -> false
+        }
 
         private fun createFocusColorStateList(normalColor: Int, focusColor: Int): ColorStateList {
             return ColorStateList(
@@ -423,5 +471,86 @@ internal class PopupButtonController(
                 intArrayOf(focusColor, focusColor, normalColor),
             )
         }
+    }
+
+    /**
+     * Button row container that resolves [PopupProps.ButtonLayout.AUTO] and
+     * [PopupProps.ButtonLayout.EQUAL] sizing/stacking (widening up to [fallbackMaxWidth] or
+     * stacking vertically on overflow) and prevents [PopupProps.ButtonLayout.CONTENT] clipping
+     * in a single measure pass.
+     */
+    private class AdaptiveButtonRow(
+        context: Context,
+        private val layoutMode: String,
+        private val buttonMargin: Int,
+        private val bottomMargin: Int,
+        private val fallbackMaxWidth: Int,
+    ) : LinearLayout(context) {
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            if (childCount > 1 && layoutMode != PopupProps.ButtonLayout.PROPORTIONAL) {
+                val specMode = MeasureSpec.getMode(widthMeasureSpec)
+                val outerWidth = when (specMode) {
+                    MeasureSpec.EXACTLY -> MeasureSpec.getSize(widthMeasureSpec)
+                    MeasureSpec.AT_MOST -> minOf(MeasureSpec.getSize(widthMeasureSpec), fallbackMaxWidth)
+                    else -> fallbackMaxWidth
+                }
+                val availableWidth = (outerWidth - paddingLeft - paddingRight).coerceAtLeast(0)
+                val naturalWidths = measureNaturalChildWidths()
+                applyAdaptiveLayout(naturalWidths, availableWidth)
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+
+        private fun measureNaturalChildWidths(): List<Int> {
+            val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            return (0 until childCount).map { i ->
+                val child = getChildAt(i)
+                child.measure(unspec, unspec)
+                child.measuredWidth + buttonMargin * 2
+            }
+        }
+
+        private fun applyAdaptiveLayout(naturalWidths: List<Int>, availableWidth: Int) {
+            if (shouldStackButtons(layoutMode, naturalWidths, availableWidth)) {
+                orientation = VERTICAL
+                val verticalTopMargin = (buttonMargin / 2).coerceAtLeast(2)
+                for (i in 0 until childCount) {
+                    val lp = getChildAt(i).layoutParams as LayoutParams
+                    lp.width = LayoutParams.MATCH_PARENT
+                    lp.weight = 0f
+                    val topMargin = if (i == 0) buttonMargin else verticalTopMargin
+                    lp.setMargins(buttonMargin, topMargin, buttonMargin, bottomMargin)
+                }
+            } else {
+                orientation = HORIZONTAL
+                val contentOverflows = layoutMode == PopupProps.ButtonLayout.CONTENT &&
+                    availableWidth > 0 &&
+                    naturalWidths.sum() > availableWidth
+                val targetWidth = if (layoutMode == PopupProps.ButtonLayout.EQUAL) {
+                    (naturalWidths.max() - buttonMargin * 2).coerceAtLeast(0)
+                } else {
+                    LayoutParams.WRAP_CONTENT
+                }
+                val targetWeight = if (layoutMode == PopupProps.ButtonLayout.CONTENT && !contentOverflows) 0f else 1f
+                for (i in 0 until childCount) {
+                    val lp = getChildAt(i).layoutParams as LayoutParams
+                    lp.width = targetWidth
+                    lp.weight = targetWeight
+                    lp.setMargins(buttonMargin, buttonMargin, buttonMargin, bottomMargin)
+                }
+            }
+        }
+    }
+
+    /** Precomputed scaled padding, margin, and minimum width metrics shared across a button row. */
+    private class ButtonMetrics(context: Context, val size: Float, val layoutMode: String) {
+        private val scaleFactor = size / BUTTON_BASE_SIZE_SP
+        val padH: Int = context.dpToPx((BUTTON_PAD_H_DP * scaleFactor).toInt()).coerceAtLeast(BUTTON_MIN_PAD_H_PX)
+        val padV: Int = context.dpToPx((BUTTON_PAD_V_DP * scaleFactor).toInt()).coerceAtLeast(BUTTON_MIN_PAD_V_PX)
+        val margin: Int = context.dpToPx((BUTTON_MARGIN_DP * scaleFactor).toInt()).coerceAtLeast(2)
+        val bottomMargin: Int = context.dpToPx((BUTTON_MARGIN_BOTTOM_DP * scaleFactor).toInt()).coerceAtLeast(2)
+        val minWidth: Int = context.dpToPx((BUTTON_MIN_WIDTH_DP * scaleFactor).toInt())
+            .coerceAtLeast(context.dpToPx(BUTTON_MIN_WIDTH_FLOOR_DP))
     }
 }
