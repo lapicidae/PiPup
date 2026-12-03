@@ -110,7 +110,11 @@ object Pusher {
             }
             conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
-            runCatching { conn.inputStream.close() }
+            try {
+                conn.inputStream.close()
+            } catch (_: java.io.IOException) {
+                // Non-2xx responses have no inputStream; disconnect() closes errorStream.
+            }
             conn.disconnect()
             lastStatus = code
             lastAt = System.currentTimeMillis()

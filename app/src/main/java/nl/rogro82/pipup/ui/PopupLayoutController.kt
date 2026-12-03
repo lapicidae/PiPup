@@ -341,7 +341,6 @@ internal class PopupLayoutController(
         layoutBounds: FullscreenBounds,
         updateLiveBadgeMargins: () -> Unit,
     ) {
-        val (textMeasuredW, textMeasuredH) = layoutBounds.textSize
         val mediaLp = binding.popupMediaContainer.layoutParams as? LinearLayout.LayoutParams
         if (!layoutBounds.isHorizontal) {
             val gapV = if (layoutBounds.hasTextSection) {
@@ -350,14 +349,15 @@ internal class PopupLayoutController(
                 0
             }
             targetMediaWidth = layoutBounds.innerWidth
-            targetMediaHeight = (layoutBounds.contentAvailHeight - textMeasuredH - gapV).coerceAtLeast(1)
+            targetMediaHeight = (layoutBounds.contentAvailHeight - layoutBounds.textSize.second - gapV)
+                .coerceAtLeast(1)
         } else {
             val gapH = if (layoutBounds.hasTextSection) {
                 (mediaLp?.leftMargin ?: 0) + (mediaLp?.rightMargin ?: 0)
             } else {
                 0
             }
-            targetMediaWidth = (layoutBounds.innerWidth - textMeasuredW - gapH).coerceAtLeast(1)
+            targetMediaWidth = (layoutBounds.innerWidth - layoutBounds.textSize.first - gapH).coerceAtLeast(1)
             targetMediaHeight = layoutBounds.contentAvailHeight
         }
         binding.popupMediaContainer.layoutParams.width = targetMediaWidth

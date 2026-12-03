@@ -97,13 +97,15 @@ class MediaTypesTest {
         } catch (_: Exception) {}
     }
 
+    private data class ImageCase(val id: String, val label: String, val uri: String)
+
     @Test
     fun testAllImageFormats_PngJpgWebpSvg() {
         val imageCases = listOf(
-            Triple("img_png", "PNG Image", "https://dummyimage.com/320x180/1565c0/ffffff.png&text=PNG"),
-            Triple("img_jpg", "JPG Image", "https://dummyimage.com/320x180/2e7d32/ffffff.jpg&text=JPG"),
-            Triple("img_webp", "WebP Image", "https://www.gstatic.com/webp/gallery/4.sm.webp"),
-            Triple("img_svg", "SVG Vector", "http://127.0.0.1:$mockPort/test.svg")
+            ImageCase("img_png", "PNG Image", "https://dummyimage.com/320x180/1565c0/ffffff.png&text=PNG"),
+            ImageCase("img_jpg", "JPG Image", "https://dummyimage.com/320x180/2e7d32/ffffff.jpg&text=JPG"),
+            ImageCase("img_webp", "WebP Image", "https://www.gstatic.com/webp/gallery/4.sm.webp"),
+            ImageCase("img_svg", "SVG Vector", "http://127.0.0.1:$mockPort/test.svg"),
         )
 
         for ((id, label, uri) in imageCases) {

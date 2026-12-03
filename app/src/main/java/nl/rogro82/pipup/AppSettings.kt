@@ -659,10 +659,10 @@ class AppSettings(context: Context) {
         advancedMode = data.advancedMode
 
         val mm = (appContext as? PiPupApp)?.moduleManager
-        data.moduleModes.forEach { (id, modeValue) ->
-            ModuleMode.entries.find { it.value == modeValue }?.let { mode ->
-                setModuleMode(id, mode)
-                mm?.updateModuleState(id, mode)
+        data.moduleModes.forEach { entry ->
+            ModuleMode.entries.find { it.value == entry.value }?.let { mode ->
+                setModuleMode(entry.key, mode)
+                mm?.updateModuleState(entry.key, mode)
             }
         }
 
@@ -735,12 +735,12 @@ class AppSettings(context: Context) {
      * Applies user-configured default settings to a PopupProps instance.
      */
     fun applyDefaults(props: PopupProps): PopupProps {
-        val (resolvedBorderWidth, resolvedBorderColor, resolvedBorderRadius) = resolveBorderDefaults(props)
+        val border = resolveBorderDefaults(props)
         return props.copy(
             backgroundColor = props.backgroundColor.orIfDefault("#CC000000", getFullBackgroundColor()),
-            borderColor = resolvedBorderColor,
-            borderRadius = resolvedBorderRadius,
-            borderWidth = resolvedBorderWidth,
+            borderColor = border.second,
+            borderRadius = border.third,
+            borderWidth = border.first,
             contentPadding = props.contentPadding ?: contentPadding,
             titleColor = props.titleColor.orIfDefault("#FFFFFF", titleColor),
             titleSize = props.titleSize.orIfDefault(PopupProps.DEFAULT_TITLE_SIZE_SP, titleSize),

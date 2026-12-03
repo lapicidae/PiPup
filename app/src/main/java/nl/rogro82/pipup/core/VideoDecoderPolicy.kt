@@ -221,8 +221,8 @@ object VideoDecoderPolicy {
         if (!MimeTypes.isVideo(mimeType)) {
             all
         } else {
-            val (sw, hw) = all.partition { isSoftwareCodec(it) }
-            sw + hw
+            val parts = all.partition { isSoftwareCodec(it) }
+            parts.first + parts.second
         }
     }
 

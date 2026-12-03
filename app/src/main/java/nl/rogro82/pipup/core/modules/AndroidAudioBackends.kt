@@ -29,11 +29,19 @@ private val TTS_AUDIO_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
     .build()
 
+private inline fun ignoreErrors(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Exception) {
+        // Best-effort OEM audio/TTS cleanup or configuration.
+    }
+}
+
 private fun applyTtsLanguageOrSystemDefault(engine: TextToSpeech, language: String?) {
     if (language != null) {
-        runCatching { engine.language = Locale.forLanguageTag(language) }
+        ignoreErrors { engine.language = Locale.forLanguageTag(language) }
     } else {
-        runCatching {
+        ignoreErrors {
             val systemDefault = engine.defaultVoice
             if (systemDefault != null && engine.voice != systemDefault) {
                 engine.voice = systemDefault
@@ -47,7 +55,7 @@ private const val TTS_TEMP_FILE_SUFFIX = ".wav"
 private const val TTS_COMPLETION_WATCHDOG_MS = 30_000L
 
 private fun cleanupStaleTtsCacheFiles(cacheDir: File, keep: File?) {
-    runCatching {
+    ignoreErrors {
         cacheDir.listFiles { file ->
             file.name.startsWith(TTS_UTTERANCE_PREFIX) && file.name.endsWith(TTS_TEMP_FILE_SUFFIX)
         }?.forEach { stale ->
@@ -60,7 +68,7 @@ private fun cleanupStaleTtsCacheFiles(cacheDir: File, keep: File?) {
 
 private fun deleteFileQuietly(file: File?) {
     if (file != null) {
-        runCatching { if (file.exists()) file.delete() }
+        ignoreErrors { if (file.exists()) file.delete() }
     }
 }
 
@@ -92,7 +100,7 @@ private class OneShotMediaPlayer(private val logTag: String) {
                 if (player === mp) {
                     release()
                 } else {
-                    runCatching { mp.release() }
+                    ignoreErrors { mp.release() }
                 }
                 onFinished()
             }
@@ -132,8 +140,8 @@ private class OneShotMediaPlayer(private val logTag: String) {
     fun release() {
         val current = player ?: return
         player = null
-        runCatching { current.stop() }
-        runCatching { current.release() }
+        ignoreErrors { current.stop() }
+        ignoreErrors { current.release() }
     }
 }
 
@@ -264,7 +272,7 @@ internal class AndroidTtsBackend(
     override fun stop() {
         mainHandler.post {
             clearActiveSession()
-            runCatching { tts?.stop() }
+            ignoreErrors { tts?.stop() }
         }
     }
 
@@ -274,8 +282,8 @@ internal class AndroidTtsBackend(
             ready = false
             val engine = tts ?: return@post
             tts = null
-            runCatching { engine.stop() }
-            runCatching { engine.shutdown() }
+            ignoreErrors { engine.stop() }
+            ignoreErrors { engine.shutdown() }
             Log.d(TAG, "TTS engine released")
         }
     }
@@ -324,12 +332,12 @@ internal class AndroidTtsBackend(
             val failedPending = pending
             clearActiveSession()
             tts = null
-            runCatching { engine.stop() }
-            runCatching { engine.shutdown() }
+            ignoreErrors { engine.stop() }
+            ignoreErrors { engine.shutdown() }
             failedPending?.onFinished?.invoke()
             return
         }
-        runCatching { engine.setAudioAttributes(TTS_AUDIO_ATTRIBUTES) }
+        ignoreErrors { engine.setAudioAttributes(TTS_AUDIO_ATTRIBUTES) }
         val queued = pending
         pending = null
         if (queued != null) {

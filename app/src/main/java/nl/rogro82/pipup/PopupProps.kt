@@ -712,10 +712,10 @@ data class PopupProps(
     private fun putButtonFields(j: JSONObject) {
         if (buttons.isNotEmpty()) {
             val bArr = org.json.JSONArray()
-            for ((btnId, btnLabel) in buttons) {
+            for ((id, label) in buttons) {
                 bArr.put(JSONObject().apply {
-                    put("id", btnId)
-                    put("label", btnLabel)
+                    put("id", id)
+                    put("label", label)
                 })
             }
             j.put("buttons", bArr)
@@ -1094,7 +1094,7 @@ data class PopupProps(
                 }
                 val mediaPad = if (fullBleed) borderInset else scaledPadding
 
-                val (mediaW, mediaH) = estimateMediaDimensions(context, props)
+                val mediaSize = estimateMediaDimensions(context, props)
                 val textEst = estimateTextContent(context, props)
                 val isHorizontal = hasMedia && (props.mediaPosition == MEDIA_POS_LEFT ||
                     props.mediaPosition == MEDIA_POS_RIGHT)
@@ -1109,14 +1109,16 @@ data class PopupProps(
                     mediaPad = mediaPad,
                     fullBleed = fullBleed,
                     isHorizontal = isHorizontal,
-                    mediaW = mediaW,
-                    mediaH = mediaH,
+                    mediaW = mediaSize.first,
+                    mediaH = mediaSize.second,
                     textEst = textEst,
                     mediaTextGap = mediaTextGap,
                 )
-                val (width, height) = resolvePopupDimensions(context, dm, baseMargin, input)
-                val box = computeBoundingBox(props.getPositionEnum(), width, height, dm, baseMargin)
-                return PopupLayoutMetrics(width, height, box)
+                val popupSize = resolvePopupDimensions(context, dm, baseMargin, input)
+                val box = computeBoundingBox(
+                    props.getPositionEnum(), popupSize.first, popupSize.second, dm, baseMargin,
+                )
+                return PopupLayoutMetrics(popupSize.first, popupSize.second, box)
             }
 
             private fun resolvePopupDimensions(

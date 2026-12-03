@@ -79,11 +79,11 @@ class PopupAnimator(private val view: View) {
                 view.alpha = 0f
                 view.scaleX = 0f
                 view.scaleY = 0f
-                val (tx, ty) = computeFlyOffset(view, pos)
+                val offset = computeFlyOffset(view, pos)
                 if (pos != PopupProps.Position.Center) {
-                    view.translationX = tx
+                    view.translationX = offset.first
                 }
-                view.translationY = ty
+                view.translationY = offset.second
                 view.animate()
                     .alpha(targetAlpha).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
                     .setDuration(duration).withEndAction { resetAnimationProps(props) }.start()
@@ -163,30 +163,31 @@ class PopupAnimator(private val view: View) {
         when (animType) {
             PopupProps.ANIM_FADE -> view.animate().alpha(0f).setDuration(duration).withEndAction(completion).start()
             PopupProps.ANIM_SLIDE, ANIM_SLIDE_OVERSHOOT, ANIM_SLIDE_TADA -> {
-                val (tx, ty) = computeExitSlideOffset(pos)
-                view.animate().translationX(tx).translationY(ty).setDuration(duration).withEndAction(completion).start()
+                val offset = computeExitSlideOffset(pos)
+                view.animate().translationX(offset.first).translationY(offset.second)
+                    .setDuration(duration).withEndAction(completion).start()
             }
             ANIM_ZOOM, ANIM_ZOOM_OVERSHOOT, ANIM_ZOOM_TADA -> view.animate()
                 .alpha(0f).scaleX(0f).scaleY(0f)
                 .setDuration(duration).withEndAction(completion).start()
             ANIM_SLIDE_SCALE -> {
-                val (tx, ty) = computeExitSlideOffset(pos)
+                val offset = computeExitSlideOffset(pos)
                 view.animate()
-                    .translationX(tx).translationY(ty)
+                    .translationX(offset.first).translationY(offset.second)
                     .scaleX(SLIDE_SCALE_START).scaleY(SLIDE_SCALE_START)
                     .setDuration(duration).withEndAction(completion).start()
             }
             ANIM_SLIDE_FLIP -> {
-                val (tx, ty) = computeExitSlideOffset(pos)
+                val offset = computeExitSlideOffset(pos)
                 view.animate()
-                    .translationX(tx).translationY(ty)
+                    .translationX(offset.first).translationY(offset.second)
                     .rotationY(FLIP_ROTATION_DEG)
                     .setDuration(duration).withEndAction(completion).start()
             }
             ANIM_FLY_IN -> {
-                val (tx, ty) = computeFlyOffset(view, pos)
+                val offset = computeFlyOffset(view, pos)
                 view.animate()
-                    .alpha(0f).translationX(tx).translationY(ty).scaleX(0f).scaleY(0f)
+                    .alpha(0f).translationX(offset.first).translationY(offset.second).scaleX(0f).scaleY(0f)
                     .setDuration(duration).withEndAction(completion).start()
             }
             else -> view.animate().alpha(0f).setDuration(duration).withEndAction(completion).start()

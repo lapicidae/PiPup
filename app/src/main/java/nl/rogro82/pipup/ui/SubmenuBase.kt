@@ -326,8 +326,8 @@ abstract class SubmenuBase(
         if (entries.isEmpty()) return
 
         val card = addSectionCard(container, context.getString(R.string.settings_nav_modules))
-        entries.forEach { (module, def) ->
-            renderSetting(card, module, def)
+        entries.forEach { entry ->
+            renderSetting(card, entry.first, entry.second)
         }
     }
 

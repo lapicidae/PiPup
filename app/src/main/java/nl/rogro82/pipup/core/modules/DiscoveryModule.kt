@@ -179,7 +179,7 @@ class DiscoveryModule : PiPupModule, PeerDiscoveryProvider {
                 synchronized(resolveQueue) {
                     resolveQueue.removeAll { it.service.serviceName == service.serviceName }
                     val active = currentRequest
-                    if (active?.service?.serviceName == service.serviceName) {
+                    if (active != null && active.service.serviceName == service.serviceName) {
                         unregisterActiveInfoCallback()
                         finishResolve(active)
                     }

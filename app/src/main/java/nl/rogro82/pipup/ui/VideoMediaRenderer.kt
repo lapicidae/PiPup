@@ -164,10 +164,10 @@ internal class VideoMediaRenderer(private val host: MediaRenderer) {
         firstFrameRenderedForPlayer = false
         cancelStallWatchdog()
 
-        val (tw, th) = host.resolveStreamFrameDimensions(video.width, video.height, video.scale)
-        host.callback?.onDimensionsUpdated(tw, th)
-        frame.layoutParams.width = tw
-        frame.layoutParams.height = th
+        val size = host.resolveStreamFrameDimensions(video.width, video.height, video.scale)
+        host.callback?.onDimensionsUpdated(size.first, size.second)
+        frame.layoutParams.width = size.first
+        frame.layoutParams.height = size.second
 
         releasePlayer(fastTeardown = fallbackMode == FallbackMode.STALL)
         videoView?.let { (it.parent as? ViewGroup)?.removeView(it) }
@@ -184,7 +184,7 @@ internal class VideoMediaRenderer(private val host: MediaRenderer) {
         }
         val p = createConfiguredPlayer(video, tv, bufferMs, isFallback).also { player = it }
 
-        val spec = VideoListenerSpec(tw, th, video, retryCount, bufferMs)
+        val spec = VideoListenerSpec(size.first, size.second, video, retryCount, bufferMs)
         val listener = VideoPlayerListener(this, WeakReference(frame), spec, videoContext, p)
         p.addAnalyticsListener(listener)
         p.addListener(listener)

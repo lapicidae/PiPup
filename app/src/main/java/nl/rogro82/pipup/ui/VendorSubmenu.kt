@@ -93,7 +93,7 @@ class VendorSubmenu(
         val accEnabled = PiPupAccessibilityService.isEnabledInSettings(context)
         val accRunning = PiPupAccessibilityService.isAvailable()
 
-        val (statusTextRes, colorRes) = when {
+        val status = when {
             !isTcl -> R.string.vendor_status_not_tcl to R.color.colorOnSurfaceVariant
             !isEnabled -> R.string.vendor_status_disabled to R.color.status_red
             accRunning -> R.string.vendor_status_active to R.color.status_green
@@ -104,9 +104,9 @@ class VendorSubmenu(
         label.text = context.getString(
             R.string.settings_module_setting_format,
             context.getString(R.string.settings_vendor_tcl_keepalive),
-            context.getString(statusTextRes),
+            context.getString(status.first),
         )
-        label.setTextColor(ContextCompat.getColor(context, colorRes))
+        label.setTextColor(ContextCompat.getColor(context, status.second))
     }
 
     /** Timing constants for [VendorSubmenu]. */

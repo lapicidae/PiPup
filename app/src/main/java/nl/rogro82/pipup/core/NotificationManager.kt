@@ -370,9 +370,9 @@ class NotificationManager(
         var stopPass = false
         val iterator = queue.toList().iterator()
         while (!stopPass && iterator.hasNext()) {
-            val (itemMutated, shouldStop) = attemptProcessQueuedItem(iterator.next(), isStrictSequential)
-            mutated = mutated || itemMutated
-            stopPass = shouldStop
+            val step = attemptProcessQueuedItem(iterator.next(), isStrictSequential)
+            mutated = mutated || step.first
+            stopPass = step.second
         }
         return mutated
     }
@@ -471,24 +471,24 @@ class NotificationManager(
             }
             queue.clear()
             handler.removeCallbacksAndMessages(null)
-            for ((_, s) in preparingSlots) {
+            for (s in preparingSlots.values) {
                 onPopupRemoved?.invoke("queue_cancelled", s.props.id ?: s.key)
                 s.view.cleanup()
             }
             preparingSlots.clear()
-            for ((_, s) in readyWaiting) {
+            for (s in readyWaiting.values) {
                 onPopupRemoved?.invoke("queue_cancelled", s.props.id ?: s.key)
                 s.view.cleanup()
             }
             readyWaiting.clear()
-            for ((_, s) in shownSlots) {
+            for (s in shownSlots.values) {
                 s.expire?.let { handler.removeCallbacks(it) }
                 presenter.triggerRemovalEvent(s, "cancelled")
                 s.container?.removeView(s.view)
                 s.view.cleanup()
             }
             shownSlots.clear()
-            for ((_, s) in exitingSlots) {
+            for (s in exitingSlots.values) {
                 s.expire?.let { handler.removeCallbacks(it) }
                 presenter.triggerRemovalEvent(s, "cancelled")
                 s.container?.removeView(s.view)

@@ -75,8 +75,8 @@ object OpenSourceLicenses {
         if (libraries.isEmpty()) return emptyList()
         return libraries
             .groupBy { bucketKey(it) }
-            .map { (key, items) ->
-                if (items.size == 1) items.first() else mergeGroup(key.first, items)
+            .map { entry ->
+                if (entry.value.size == 1) entry.value.first() else mergeGroup(entry.key.first, entry.value)
             }
             .sortedByName()
     }

@@ -68,11 +68,10 @@ internal class PopupLayoutSimulator(private val context: Context) {
         }
 
         val props = request.props
-        val (candidateW, candidateH) = request.candidateSize
         val basePool = request.activeItems.filter { it.key !in request.excludedKeys }
         val isCapacityFull = basePool.count { it.key != request.replaceSlotKey } >= PiPupApp.settings.maxPopups
 
-        val candidateItem = LayoutItem(CANDIDATE_KEY, props, candidateW, candidateH)
+        val candidateItem = LayoutItem(CANDIDATE_KEY, props, request.candidateSize.first, request.candidateSize.second)
         val layoutItems = buildAdmissionLayoutItems(basePool, candidateItem, request.replaceSlotKey)
         val simulatedRects = computeSimulatedLayout(layoutItems)
         val candidateRect = simulatedRects[CANDIDATE_KEY] ?: props.calculateMetrics(context).boundingBox
@@ -159,13 +158,13 @@ internal class PopupLayoutSimulator(private val context: Context) {
 
     private fun computeSimulatedLayout(items: List<LayoutItem>): Map<String, Rect> {
         val bounds = currentSimulationBounds()
-        val (fullscreenItems, normalItems) = items.partition { it.props.coversScreen }
-        val grouped = normalItems.groupBy {
+        val partitioned = items.partition { it.props.coversScreen }
+        val grouped = partitioned.second.groupBy {
             SimulationKey(it.props.getPositionEnum(), it.props.getStackDirectionEnum())
         }
         val result = LinkedHashMap<String, Rect>(items.size)
 
-        for (item in fullscreenItems) {
+        for (item in partitioned.first) {
             val left = (bounds.screenWidth - item.width) / 2
             val top = (bounds.screenHeight - item.height) / 2
             result[item.key] = Rect(left, top, left + item.width, top + item.height)
@@ -224,7 +223,8 @@ internal class PopupLayoutSimulator(private val context: Context) {
         bounds: SimulationBounds,
         result: MutableMap<String, Rect>,
     ) {
-        val (vWidth, vMeasuredHeight) = vDims
+        val vWidth = vDims.first
+        val vMeasuredHeight = vDims.second
         val hHeight = hItems.maxOfOrNull { it.height } ?: 0
         val side = pos.getScreenSide()
         val vShift = if (vWidth > 0) vWidth + bounds.gapPx else 0
@@ -277,7 +277,8 @@ internal class PopupLayoutSimulator(private val context: Context) {
         stackHeights: Pair<Int, Int>,
         bounds: SimulationBounds,
     ): Rect {
-        val (hContainerHeight, vMeasuredHeight) = stackHeights
+        val hContainerHeight = stackHeights.first
+        val vMeasuredHeight = stackHeights.second
         val top = when (pos) {
             PopupProps.Position.TopLeft, PopupProps.Position.TopRight -> bounds.baseMargin
             PopupProps.Position.TopCenter -> {
@@ -396,8 +397,9 @@ internal class PopupLayoutSimulator(private val context: Context) {
         propsB: PopupProps,
         rects: Pair<Rect, Rect?>,
     ): Boolean {
-        val (rectA, rectB) = rects
-        return keyA != keyB && !sharesContainer(propsA, propsB) && rectB != null && rectsOverlapWithGap(rectA, rectB)
+        val rectB = rects.second
+        return keyA != keyB && !sharesContainer(propsA, propsB) && rectB != null &&
+            rectsOverlapWithGap(rects.first, rectB)
     }
 
     private fun checkBoundsAndStackOverflow(

@@ -197,8 +197,9 @@ class SystemModule : PiPupModule {
     private fun fixResponse(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val context = moduleContext?.androidContext ?: return NanoHTTPD.newFixedLengthResponse("Missing context")
         val requested = session.parameters["what"]?.firstOrNull()?.lowercase()
-        val (key, resolutionError) = resolveFixTarget(context, requested)
-        val rejection = resolutionError ?: checkFixPreconditions(context, key)
+        val target = resolveFixTarget(context, requested)
+        val key = target.first
+        val rejection = target.second ?: checkFixPreconditions(context, key)
         return rejection ?: run {
             PowerController.wake(context)
             val success = if (key == null) Permissions.launchApp(context) else Permissions.launchFix(context, key)
@@ -227,8 +228,9 @@ class SystemModule : PiPupModule {
             return NanoHTTPD.newFixedLengthResponse(err)
         }
 
-        val (parsedProps, parseError) = parseNotifyPayload(context, session)
-        val rejection = parseError ?: enforceMediaModulePolicy(context, settings, parsedProps!!)
+        val parsed = parseNotifyPayload(context, session)
+        val parsedProps = parsed.first
+        val rejection = parsed.second ?: enforceMediaModulePolicy(context, settings, parsedProps!!)
         return rejection ?: run {
             nm.enqueue(settings.applyDefaults(parsedProps!!))
             NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "text/plain", "OK: Enqueued")

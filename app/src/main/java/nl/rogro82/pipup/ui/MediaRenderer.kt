@@ -301,7 +301,9 @@ class MediaRenderer(
 
     internal fun applyFullscreenMediaFrameSize(frame: FrameLayout) {
         if (currentTargetWidth <= 0 || currentTargetHeight <= 0) return
-        val (fittedW, fittedH) = fullscreenFrameSize
+        val fitted = fullscreenFrameSize
+        val fittedW = fitted.first
+        val fittedH = fitted.second
         if (frame.layoutParams.width != fittedW || frame.layoutParams.height != fittedH) {
             frame.layoutParams.width = fittedW
             frame.layoutParams.height = fittedH
@@ -420,7 +422,7 @@ class MediaRenderer(
             currentRequestedMaxHeight = null
             return
         }
-        val (scale, rawW, rawH) = when (media) {
+        val caps = when (media) {
             is PopupProps.Media.Video -> Triple(
                 media.scale,
                 media.width.takeIf { media.explicitWidth },
@@ -448,8 +450,9 @@ class MediaRenderer(
             )
             is PopupProps.Media.Bitmap -> Triple(media.scale, null, null)
         }
-        currentRequestedMaxWidth = rawW?.let { if (scale) appContext.getScaledPixels(it) else it }
-        currentRequestedMaxHeight = rawH?.let { if (scale) appContext.getScaledPixels(it) else it }
+        val scale = caps.first
+        currentRequestedMaxWidth = caps.second?.let { if (scale) appContext.getScaledPixels(it) else it }
+        currentRequestedMaxHeight = caps.third?.let { if (scale) appContext.getScaledPixels(it) else it }
     }
 
     private fun handleNullMedia(frame: FrameLayout) {

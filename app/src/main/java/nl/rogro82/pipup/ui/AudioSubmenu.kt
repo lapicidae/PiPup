@@ -37,8 +37,8 @@ internal fun parseSystemTtsLocale(rawDefaultLocales: String?, enginePackage: Str
             if (sep <= 0) null else entry.substring(0, sep).trim() to entry.substring(sep + 1).trim()
         }
         .orEmpty()
-    val localeToken = entries.firstOrNull { (pkg, _) ->
-        enginePackage != null && pkg == enginePackage
+    val localeToken = entries.firstOrNull {
+        enginePackage != null && it.first == enginePackage
     }?.second ?: entries.firstOrNull()?.second
     val normalized = localeToken?.takeIf { it.isNotEmpty() }?.replace('_', '-') ?: return null
     return Locale.forLanguageTag(normalized).takeIf { it.language.isNotEmpty() }

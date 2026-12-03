@@ -118,7 +118,7 @@ internal class PopupOverlayHost(
     }
 
     fun clearContainers() {
-        for ((_, container) in containers) {
+        for (container in containers.values) {
             overlay?.removeView(container)
         }
         containers.clear()
@@ -131,18 +131,18 @@ internal class PopupOverlayHost(
         val gapPx = context.dpToPx(PopupProps.STACK_GAP_DP)
         val baseMargin = context.dpToPx(PopupProps.BASE_MARGIN_DP)
 
-        val (vWidth, vHeight) = measureContainerSize(vContainer)
-        val (_, hHeight) = measureContainerSize(hContainer)
+        val vSize = measureContainerSize(vContainer)
+        val hHeight = measureContainerSize(hContainer).second
 
         when (position) {
             PopupProps.Position.TopCenter ->
-                hLp.topMargin = if (vHeight > 0) baseMargin + vHeight + gapPx else baseMargin
+                hLp.topMargin = if (vSize.second > 0) baseMargin + vSize.second + gapPx else baseMargin
             PopupProps.Position.BottomCenter ->
-                hLp.bottomMargin = if (vHeight > 0) baseMargin + vHeight + gapPx else baseMargin
+                hLp.bottomMargin = if (vSize.second > 0) baseMargin + vSize.second + gapPx else baseMargin
             PopupProps.Position.Center ->
-                adjustCenterHorizontalMargins(hLp, vHeight, hHeight, gapPx)
+                adjustCenterHorizontalMargins(hLp, vSize.second, hHeight, gapPx)
             else -> {
-                val extraShift = if (vWidth > 0) vWidth + gapPx else 0
+                val extraShift = if (vSize.first > 0) vSize.first + gapPx else 0
                 when (position.getScreenSide()) {
                     PopupProps.ScreenSide.RIGHT -> hLp.rightMargin = baseMargin + extraShift
                     PopupProps.ScreenSide.LEFT -> hLp.leftMargin = baseMargin + extraShift

@@ -51,16 +51,16 @@ internal class WebMediaRenderer(private val host: MediaRenderer) {
     @SuppressLint("SetJavaScriptEnabled")
     fun renderWeb(uiContext: Context, frame: FrameLayout, web: PopupProps.Media.Web, retryCount: Int = 0) {
         val uri = web.uri
-        val (tw, th) = if (host.isFullscreenActive) {
+        val size = if (host.isFullscreenActive) {
             host.fullscreenFrameSize
         } else {
             val w = if (web.scale) host.appContext.getScaledPixels(web.width) else web.width
             val h = if (web.scale) host.appContext.getScaledPixels(web.height) else web.height
             w to h
         }
-        host.callback?.onDimensionsUpdated(tw, th)
-        frame.layoutParams.width = tw
-        frame.layoutParams.height = th
+        host.callback?.onDimensionsUpdated(size.first, size.second)
+        frame.layoutParams.width = size.first
+        frame.layoutParams.height = size.second
 
         cleanupWebView()
 
@@ -121,10 +121,11 @@ internal class WebMediaRenderer(private val host: MediaRenderer) {
             return
         }
 
-        val (tw, th) = host.resolveStreamFrameDimensions(whep.width, whep.height, whep.scale)
-        host.callback?.onDimensionsUpdated(tw, th)
+        val size = host.resolveStreamFrameDimensions(whep.width, whep.height, whep.scale)
+        val tw = size.first
+        host.callback?.onDimensionsUpdated(tw, size.second)
         frame.layoutParams.width = tw
-        frame.layoutParams.height = th
+        frame.layoutParams.height = size.second
 
         cleanupWebView()
         host.imageRenderer.attachPosterOrPlaceholder(frame.context, frame, whep.poster, whep.posterMode)

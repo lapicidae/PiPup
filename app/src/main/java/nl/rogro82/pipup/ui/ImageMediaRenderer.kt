@@ -99,11 +99,13 @@ internal class ImageMediaRenderer(private val host: MediaRenderer) {
     ) {
         val isFullscreen = host.isFullscreenActive
         val maxDim = if (spec.scale) host.appContext.getScaledPixels(MAX_IMAGE_DIM_PX) else MAX_IMAGE_DIM_PX
-        val (tw, th) = if (isFullscreen) {
+        val targetSize = if (isFullscreen) {
             host.fullscreenBoundingBox
         } else {
             (if (spec.scale) host.appContext.getScaledPixels(spec.width) else spec.width).coerceAtMost(maxDim) to 0
         }
+        val tw = targetSize.first
+        val th = targetSize.second
         host.callback?.onDimensionsUpdated(tw, th)
         frame.layoutParams.width = tw
         if (isFullscreen) {

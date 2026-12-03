@@ -563,8 +563,8 @@ internal class PopupSlotPresenter(
             ?: props.calculateMetrics(context).let { it.width to it.height }
         val pool = activeSlotsOverride ?: (host.shownSlots.values + host.exitingSlots.values)
         val activeItems = pool.map { slot ->
-            val (w, h) = getSlotDimensions(slot)
-            PopupLayoutSimulator.LayoutItem(slot.key, slot.props, w, h, slot.shownAt)
+            val dims = getSlotDimensions(slot)
+            PopupLayoutSimulator.LayoutItem(slot.key, slot.props, dims.first, dims.second, slot.shownAt)
         }
         return PopupLayoutSimulator.AdmissionRequest(
             props = props,

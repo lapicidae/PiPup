@@ -500,13 +500,14 @@ class PipUpService : Service() {
             "push" to buildPushState(),
         )
 
-        snapshot.activeSlots.lastOrNull()?.let { (topProps, topShownAt) ->
+        snapshot.activeSlots.lastOrNull()?.let { slot ->
+            val topProps = slot.first
             state["popup"] = mapOf(
                 "id" to topProps.id,
                 "title" to topProps.title,
                 "duration" to topProps.duration,
                 "indefinite" to (topProps.duration <= 0),
-                "elapsed" to ((now - topShownAt) / MS_PER_SECOND),
+                "elapsed" to ((now - slot.second) / MS_PER_SECOND),
             )
         }
         buildLastPopupState(snapshot.lastPopup, now)?.let { state["lastPopup"] = it }
@@ -517,13 +518,14 @@ class PipUpService : Service() {
     private fun buildPopupsState(
         activeSlots: List<Pair<PopupProps, Long>>,
         now: Long,
-    ): List<Map<String, Any?>> = activeSlots.map { (props, slotShownAt) ->
+    ): List<Map<String, Any?>> = activeSlots.map { slot ->
+        val props = slot.first
         mapOf(
             "id" to props.id,
             "position" to props.getPositionEnum().name,
             "duration" to props.duration,
             "indefinite" to (props.duration <= 0),
-            "elapsed" to ((now - slotShownAt) / MS_PER_SECOND),
+            "elapsed" to ((now - slot.second) / MS_PER_SECOND),
             "media" to mediaInfo(props)?.get("type"),
         )
     }

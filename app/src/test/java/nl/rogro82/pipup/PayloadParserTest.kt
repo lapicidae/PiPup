@@ -49,18 +49,18 @@ class PayloadParserTest {
     @Test
     fun testPositionValuesMapping() {
         val expectedPositions = listOf(
-            0 to PopupProps.Position.TopRight,
-            1 to PopupProps.Position.TopLeft,
-            2 to PopupProps.Position.BottomRight,
-            3 to PopupProps.Position.BottomLeft,
-            4 to PopupProps.Position.Center,
-            5 to PopupProps.Position.TopCenter,
-            6 to PopupProps.Position.BottomCenter,
-            7 to PopupProps.Position.CenterLeft,
-            8 to PopupProps.Position.CenterRight
+            PopupProps.Position.TopRight,
+            PopupProps.Position.TopLeft,
+            PopupProps.Position.BottomRight,
+            PopupProps.Position.BottomLeft,
+            PopupProps.Position.Center,
+            PopupProps.Position.TopCenter,
+            PopupProps.Position.BottomCenter,
+            PopupProps.Position.CenterLeft,
+            PopupProps.Position.CenterRight,
         )
 
-        for ((index, expectedEnum) in expectedPositions) {
+        expectedPositions.forEachIndexed { index, expectedEnum ->
             val props = PopupProps(title = "Pos $index", position = index)
             assertEquals(index, props.position)
             assertEquals(expectedEnum, props.getPositionEnum())

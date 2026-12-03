@@ -304,17 +304,18 @@ class SettingsActivity : AppCompatActivity() {
 
         // 2. Module specific tabs
         val moduleItems = moduleManager.getEnabledModules()
-            .mapNotNull { it.getSettingsMenu()?.let { menu -> it to menu } }
-            .map { (module, menu) ->
-                val existingId = dynamicRailItems.find { it.moduleId == module.id }?.id ?: View.generateViewId()
-                NavItem(
-                    existingId,
-                    menu.labelRes,
-                    menu.iconRes,
-                    menu.priority,
-                    layoutRes = menu.layoutRes,
-                    moduleId = module.id,
-                )
+            .mapNotNull { module ->
+                module.getSettingsMenu()?.let { menu ->
+                    val existingId = dynamicRailItems.find { it.moduleId == module.id }?.id ?: View.generateViewId()
+                    NavItem(
+                        existingId,
+                        menu.labelRes,
+                        menu.iconRes,
+                        menu.priority,
+                        layoutRes = menu.layoutRes,
+                        moduleId = module.id,
+                    )
+                }
             }
 
         newDynamicItems.addAll(moduleItems)
