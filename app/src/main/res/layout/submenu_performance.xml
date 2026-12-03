@@ -182,6 +182,49 @@
             android:padding="8dp" />
     </LinearLayout>
 
+    <!-- Section 3: Background Service -->
+    <TextView
+        style="@style/SettingsSectionHeader"
+        android:text="@string/settings_section_perf_service"/>
+
+    <LinearLayout style="@style/SettingsSectionCard">
+        <LinearLayout
+            android:id="@+id/container_service_keep_alive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:focusable="true"
+            android:background="@drawable/focus_background"
+            android:padding="12dp"
+            android:gravity="center_vertical">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_service_keep_alive"
+                    android:textColor="@color/colorOnSurface"
+                    android:textSize="16sp"/>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_service_keep_alive_desc"
+                    android:textColor="@color/colorOnSurfaceVariant"
+                    android:textSize="12sp"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_service_keep_alive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:clickable="false"/>
+        </LinearLayout>
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/performance_settings_container"
         android:layout_width="match_parent"

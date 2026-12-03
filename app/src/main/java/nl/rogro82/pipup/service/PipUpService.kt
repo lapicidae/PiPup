@@ -110,6 +110,7 @@ class PipUpService : Service() {
         private const val MS_PER_SECOND = 1000L
         private const val WEBSERVER_TIMEOUT_MS = 30_000
         private const val CALLBACK_TIMEOUT_MS = 5000
+        private const val KEEP_ALIVE_INTERVAL_MS = 60_000L
         /** The port on which the internal WebServer listens. */
         const val SERVER_PORT = 7979
 
@@ -177,6 +178,7 @@ class PipUpService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val isScreenOn = intent?.action == Intent.ACTION_SCREEN_ON
             Log.d(TAG, "Screen state changed: ${intent?.action}")
+            rescheduleKeepAliveHeartbeat(screenInteractive = isScreenOn)
             emit(if (isScreenOn) "screen_on" else "screen_off")
         }
     }
@@ -216,6 +218,33 @@ class PipUpService : Service() {
         if (intervalSec > 0 && !Pusher.url.isNullOrBlank()) {
             handler.postDelayed(webhookHeartbeatRunnable, intervalSec * MS_PER_SECOND)
         }
+    }
+
+    private val powerManager by lazy { getSystemService(POWER_SERVICE) as? PowerManager }
+
+    private val keepAliveRunnable = object : Runnable {
+        override fun run() {
+            if (!settings.serviceKeepAlive || !isScreenInteractive()) return
+            // Allocation-free touch of hot service references while the screen is on.
+            if (webServer.isAlive) {
+                notificationManager.isDisplaying()
+            }
+            handler.postDelayed(this, KEEP_ALIVE_INTERVAL_MS)
+        }
+    }
+
+    private fun isScreenInteractive(): Boolean = powerManager?.isInteractive != false
+
+    private fun rescheduleKeepAliveHeartbeat(screenInteractive: Boolean = isScreenInteractive()) {
+        handler.removeCallbacks(keepAliveRunnable)
+        if (settings.serviceKeepAlive && screenInteractive) {
+            handler.postDelayed(keepAliveRunnable, KEEP_ALIVE_INTERVAL_MS)
+        }
+    }
+
+    private fun syncKeepAlive() {
+        ServiceWatchdogWorker.schedule(applicationContext, settings.serviceKeepAlive)
+        rescheduleKeepAliveHeartbeat()
     }
 
     private val landingPageRenderer by lazy { LandingPageRenderer(this, settings) }
@@ -264,8 +293,9 @@ class PipUpService : Service() {
                 // 4. Update Notification
                 updateForegroundNotification(settings.language)
 
-                // 5. Keep webhook heartbeat schedule in sync
+                // 5. Keep webhook heartbeat and service keep-alive schedules in sync
                 rescheduleWebhookHeartbeat()
+                syncKeepAlive()
             }
         }
     }
@@ -336,6 +366,7 @@ class PipUpService : Service() {
             Log.i(TAG, "WebServer started on port $SERVER_PORT (timeout: 30s)")
             emit("started")
             rescheduleWebhookHeartbeat()
+            syncKeepAlive()
         } catch (e: IOException) {
             Log.e(TAG, "Failed to start WebServer", e)
         }
@@ -345,6 +376,7 @@ class PipUpService : Service() {
         Log.d(TAG, "Service destroying, cleaning up resources...")
         instance = null
         handler.removeCallbacks(webhookHeartbeatRunnable)
+        handler.removeCallbacks(keepAliveRunnable)
         try {
             unregisterReceiver(settingsReceiver)
         } catch (_: Exception) {}

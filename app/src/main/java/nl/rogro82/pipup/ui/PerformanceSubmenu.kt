@@ -73,6 +73,19 @@ class PerformanceSubmenu(
 
         bindVideoDecoderSpinner(root)
 
+        // Service Keep-Alive Toggle
+        setupSwitch(
+            root,
+            R.id.container_service_keep_alive,
+            R.id.switch_service_keep_alive,
+            settings.serviceKeepAlive,
+        ) {
+            if (settings.serviceKeepAlive != it) {
+                settings.serviceKeepAlive = it
+                notifySettingsChanged()
+            }
+        }
+
         render()
     }
 

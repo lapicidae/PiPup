@@ -189,7 +189,7 @@ Both `GET` and `POST` respond with `200 OK` (`application/json`) containing the 
 - `updateSource`: Read-only String (`"github"`). Any `updateSource` parameter in `POST /settings` is silently ignored.
 - `webhook`: Boolean indicating whether a webhook URL is currently configured (the URL itself is never echoed back).
 
-- **Full or Partial Settings (`application/json`):** `POST /settings` merges provided keys (including `moduleModes`, `updateChecks`, `webhook`, `webhookHeartbeat`, `animation`, `videoDecoderMode`, `buttonLayout`) onto the current settings, preserving all omitted fields (e.g. `{"maxPopups": 4}` or `{"videoDecoderMode": "software"}` — accepts `"auto"`, `"software"`, `"hardware"`).
+- **Full or Partial Settings (`application/json`):** `POST /settings` merges provided keys (including `moduleModes`, `updateChecks`, `webhook`, `webhookHeartbeat`, `animation`, `videoDecoderMode`, `buttonLayout`, `serviceKeepAlive`) onto the current settings, preserving all omitted fields (e.g. `{"maxPopups": 4}`, `{"serviceKeepAlive": true}`, or `{"videoDecoderMode": "software"}` — accepts `"auto"`, `"software"`, `"hardware"`).
 - **Query Parameters:**
     - `webhook`: `http(s)` URL to receive state push events (empty string disables push).
     - `webhookHeartbeat`: Periodic heartbeat interval in seconds (`0` disables heartbeat; positive values are clamped to `10..86400`; negative or non-integer values return `400 Bad Request`).

@@ -106,6 +106,7 @@
     <string name="settings_section_update_notifications">Benachrichtigungen</string>
     <string name="settings_section_perf_popups">Popups</string>
     <string name="settings_section_perf_streaming">Streaming</string>
+    <string name="settings_section_perf_service">Hintergrunddienst</string>
 
     <!-- Animations-Einstellungen -->
     <string name="settings_animation_type">Animations-Typ</string>
@@ -138,6 +139,8 @@
     <string name="settings_video_decoder_auto">Automatisch</string>
     <string name="settings_video_decoder_software">Software (CPU)</string>
     <string name="settings_video_decoder_hardware">Hardware (GPU)</string>
+    <string name="settings_service_keep_alive">Dienst-Keep-Alive</string>
+    <string name="settings_service_keep_alive_desc">Hält den Hintergrunddienst bei eingeschaltetem Bildschirm reaktionsbereit und startet ihn automatisch neu, falls das System ihn beendet. Kein Dauer-Overlay oder WakeLock.</string>
 
     <!-- Experten-Tools, Medien-Ladeverhalten & Migration -->
     <string name="settings_migration">Migration &amp; Synchronisation</string>

@@ -1,7 +1,9 @@
 package nl.rogro82.pipup
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -27,5 +29,20 @@ class WebhookSettingsTest {
 
         val defaultParsed = AppSettings.SettingsData.fromJson("""{}""")
         assertEquals(0, defaultParsed.webhookHeartbeat)
+    }
+
+    @Test
+    fun settingsDataRoundTripsServiceKeepAliveAndPreservesOnPartialMerge() {
+        val defaults = AppSettings.SettingsData.fromJson("""{}""")
+        assertTrue(defaults.serviceKeepAlive)
+        assertTrue(defaults.toJSONObject().getBoolean("serviceKeepAlive"))
+
+        val disabled = AppSettings.SettingsData.fromJson("""{"serviceKeepAlive": false}""")
+        assertFalse(disabled.serviceKeepAlive)
+        assertFalse(disabled.toJSONObject().getBoolean("serviceKeepAlive"))
+
+        val partial = AppSettings.SettingsData.fromJson("""{"maxPopups": 3}""", defaults = disabled)
+        assertFalse(partial.serviceKeepAlive)
+        assertEquals(3, partial.maxPopups)
     }
 }

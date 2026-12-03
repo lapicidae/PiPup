@@ -222,6 +222,8 @@ class AppSettings(context: Context) {
     var defaultBufferMs by IntPref("default_buffer_ms", 0)
     /** Default video decoder mode (`"auto"`, `"software"`, or `"hardware"`). */
     var videoDecoderMode by StringPref("video_decoder_mode", VideoDecoderPolicy.DEFAULT_MODE)
+    /** Keeps the foreground service warm while the screen is on and runs a periodic watchdog. */
+    var serviceKeepAlive by BooleanPref("service_keep_alive", DEFAULT_SERVICE_KEEP_ALIVE)
 
     // Media Display Defaults
     /** Whether to display a loading placeholder while streams are connecting. */
@@ -358,7 +360,8 @@ class AppSettings(context: Context) {
         val pendingUpdateTagName: String,
         val language: String,
         val moduleModeMedia: Int? = null,
-        val webhookHeartbeat: Int = 0
+        val webhookHeartbeat: Int = 0,
+        val serviceKeepAlive: Boolean = DEFAULT_SERVICE_KEEP_ALIVE,
     ) {
         /** Serializes this settings snapshot into a [JSONObject]. */
         fun toJSONObject(): JSONObject {
@@ -413,6 +416,7 @@ class AppSettings(context: Context) {
                 put("language", language)
                 moduleModeMedia?.let { put("moduleModeMedia", it) }
                 put("webhookHeartbeat", webhookHeartbeat)
+                put("serviceKeepAlive", serviceKeepAlive)
             }
         }
 
@@ -543,6 +547,7 @@ class AppSettings(context: Context) {
                     base.moduleModeMedia
                 },
                 webhookHeartbeat = j.optInt("webhookHeartbeat", base.webhookHeartbeat),
+                serviceKeepAlive = j.optBoolean("serviceKeepAlive", base.serviceKeepAlive),
             )
         }
     }
@@ -603,7 +608,8 @@ class AppSettings(context: Context) {
             pendingUpdateDigest = pendingUpdateDigest,
             pendingUpdateTagName = pendingUpdateTagName,
             language = language,
-            webhookHeartbeat = webhookHeartbeat
+            webhookHeartbeat = webhookHeartbeat,
+            serviceKeepAlive = serviceKeepAlive,
         )
     }
 
@@ -678,6 +684,7 @@ class AppSettings(context: Context) {
         pendingUpdateTagName = data.pendingUpdateTagName
         language = data.language
         webhookHeartbeat = normalizeWebhookHeartbeat(data.webhookHeartbeat) ?: 0
+        serviceKeepAlive = data.serviceKeepAlive
     }
 
     private fun validateHexColor(hex: String, fallback: String): String {
@@ -899,6 +906,8 @@ class AppSettings(context: Context) {
         /** Default update release source identifier. */
         const val DEFAULT_UPDATE_SOURCE = "github"
         const val MAX_POPUPS_LIMIT = 5
+        /** Default state for the lightweight screen-on service keep-alive and watchdog. */
+        const val DEFAULT_SERVICE_KEEP_ALIVE = true
         const val MIN_WEBHOOK_HEARTBEAT_SEC = 10
         const val MAX_WEBHOOK_HEARTBEAT_SEC = 86_400
 
