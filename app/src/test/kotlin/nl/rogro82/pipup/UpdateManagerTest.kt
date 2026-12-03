@@ -1,6 +1,8 @@
 package nl.rogro82.pipup
 
+import nl.rogro82.pipup.core.modules.SystemModule
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,5 +56,33 @@ class UpdateManagerTest {
         assertTrue(compare("0.2.5-20260524.2243", "0.2.5-20260524.1437") > 0)
         assertTrue(compare("0.2.6-20260525.0000", "0.2.5-20260524.2243") > 0)
         assertTrue(compare("0.2.5", "0.2.5-20260524.2243") > 0) // Stable 0.2.5 is newer than timestamped 0.2.5
+    }
+
+    @Test
+    fun testResolvePopupDuration() {
+        assertEquals(0, UpdateManager.resolvePopupDuration(persistent = true))
+        assertEquals(PopupProps.DEFAULT_DURATION_SEC, UpdateManager.resolvePopupDuration(persistent = false))
+    }
+
+    @Test
+    fun testUpdateNotificationStyleSettingsAndClamping() {
+        val defaultData = AppSettings.SettingsData.fromJson("{}")
+        assertEquals(AppSettings.UPDATE_STYLE_POPUP, defaultData.updateNotificationStyle)
+
+        val interactive = AppSettings.SettingsData.fromJson("""{"updateNotificationStyle": 3}""")
+        assertEquals(AppSettings.UPDATE_STYLE_INTERACTIVE_POPUP, interactive.updateNotificationStyle)
+
+        assertEquals(AppSettings.UPDATE_STYLE_SILENT, AppSettings.normalizeUpdateNotificationStyle(-1))
+        assertEquals(AppSettings.UPDATE_STYLE_SILENT, AppSettings.normalizeUpdateNotificationStyle(0))
+        assertEquals(AppSettings.UPDATE_STYLE_INTERACTIVE_POPUP, AppSettings.normalizeUpdateNotificationStyle(3))
+        assertEquals(AppSettings.UPDATE_STYLE_INTERACTIVE_POPUP, AppSettings.normalizeUpdateNotificationStyle(99))
+    }
+
+    @Test
+    fun testSystemModuleNotifyOnlyUpdateParam() {
+        assertFalse(SystemModule.isNotifyOnlyUpdateRequest(emptyMap()))
+        assertFalse(SystemModule.isNotifyOnlyUpdateRequest(mapOf("notify" to listOf("false"))))
+        assertTrue(SystemModule.isNotifyOnlyUpdateRequest(mapOf("notify" to listOf("true"))))
+        assertTrue(SystemModule.isNotifyOnlyUpdateRequest(mapOf("notify" to listOf("1"))))
     }
 }

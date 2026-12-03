@@ -82,7 +82,8 @@ class UpdatesSubmenu(
             context.getString(R.string.settings_update_style_silent),
             context.getString(R.string.settings_update_style_pipup, appName),
             context.getString(R.string.settings_update_style_toast),
-        ).mapIndexed { i, s -> if (i == 1) "$s $suffix" else s }
+            context.getString(R.string.settings_update_style_interactive_popup),
+        ).mapIndexed { i, s -> if (i == AppSettings.UPDATE_STYLE_POPUP) "$s $suffix" else s }
         val styleAdapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, styleItems).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }

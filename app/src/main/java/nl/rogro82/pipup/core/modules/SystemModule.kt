@@ -35,6 +35,10 @@ class SystemModule : PiPupModule {
     companion object {
         private const val TAG = "SystemModule"
 
+        /** Returns `true` when `/update` query parameters request notification-only mode (`notify=true`). */
+        internal fun isNotifyOnlyUpdateRequest(params: Map<String, List<String>>): Boolean =
+            PayloadParser.parseFlexibleBoolean(params["notify"]?.firstOrNull()) == true
+
         private fun jsonResponse(status: NanoHTTPD.Response.Status, payload: Map<String, Any?>): NanoHTTPD.Response =
             NanoHTTPD.newFixedLengthResponse(status, "application/json", Json.writeValueAsString(payload))
 
@@ -152,27 +156,33 @@ class SystemModule : PiPupModule {
                 null
             }
             "/permissions/fix" -> if (method == NanoHTTPD.Method.POST) fixResponse(session) else null
-            "/update" -> if (method == NanoHTTPD.Method.POST) updateResponse() else null
+            "/update" -> if (method == NanoHTTPD.Method.POST) updateResponse(session) else null
             "/notify" -> if (method == NanoHTTPD.Method.POST) notifyResponse(session) else null
             "/cancel" -> if (method == NanoHTTPD.Method.POST) cancelResponse(session) else null
             else -> null
         }
     }
 
-    private fun updateResponse(): NanoHTTPD.Response {
+    private fun updateResponse(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
         val mc = moduleContext
         val context = mc?.androidContext
         val settings = mc?.settings
         if (context == null || settings == null) {
             return NanoHTTPD.newFixedLengthResponse(if (context == null) "Missing context" else "Missing settings")
         }
+        val notifyOnly = isNotifyOnlyUpdateRequest(session.parameters)
         val scope = (context.applicationContext as? PiPupApp)?.applicationScope ?: kotlinx.coroutines.MainScope()
 
         scope.launch(Dispatchers.Main) {
             val updateManager = UpdateManager(context)
             updateManager.checkForUpdates(settings.updateChannel == 1).onSuccess { release ->
+                updateManager.recordCheckResult(release)
                 if (release != null) {
-                    updateManager.downloadAndInstall(release)
+                    if (notifyOnly) {
+                        updateManager.showUpdateNotification(release)
+                    } else {
+                        updateManager.downloadAndInstall(release)
+                    }
                 }
             }
         }

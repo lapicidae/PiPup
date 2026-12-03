@@ -89,7 +89,7 @@ class AudioModuleTest {
         duckingEnabled: Boolean = true,
         defaultVolume: Float = 1f,
         ecoMode: Boolean = true,
-        bufferedTts: Boolean = true,
+        bufferedTts: Boolean = AudioModule.DEFAULT_TTS_BUFFERED_PLAYBACK,
     ) = AudioPlaybackConfig(
         duckingEnabled = duckingEnabled,
         defaultVolume = defaultVolume,
@@ -118,6 +118,10 @@ class AudioModuleTest {
         val resourceMode = meta.first { it.key == "resource_mode" }
         assertEquals(SettingCategory.PERFORMANCE, resourceMode.category)
         assertTrue(meta.filter { it.key != "resource_mode" }.all { it.category == null })
+        assertEquals(
+            AudioModule.DEFAULT_TTS_BUFFERED_PLAYBACK,
+            meta.first { it.key == AudioModule.KEY_TTS_BUFFERED_PLAYBACK }.defaultValue,
+        )
 
         val menu = module.getSettingsMenu()
         assertNotNull(menu)
@@ -162,7 +166,7 @@ class AudioModuleTest {
 
         assertTrue(focus.held)
         assertTrue(engine.isTtsReady)
-        assertEquals(listOf(Triple("Front door", "en-US", true)), tts.spoken)
+        assertEquals(listOf(Triple("Front door", "en-US", false)), tts.spoken)
 
         tts.lastOnFinished?.invoke()
         assertFalse(focus.held)
@@ -216,7 +220,7 @@ class AudioModuleTest {
         sound.lastOnFinished?.invoke()
         assertEquals(1, focus.requests)
         assertTrue(focus.held)
-        assertEquals(listOf(Triple("Package delivered", "en-US", true)), tts.spoken)
+        assertEquals(listOf(Triple("Package delivered", "en-US", false)), tts.spoken)
 
         // TTS completes -> focus abandoned and TTS shut down in Eco mode
         tts.lastOnFinished?.invoke()
@@ -351,10 +355,10 @@ class AudioModuleTest {
         val engine = PopupAudioEngine(focus, sound, tts)
 
         engine.play(
-            AudioPlaybackRequest(sound = null, soundVolume = null, tts = "Direct stream", ttsLanguage = "de-DE"),
-            defaultConfig(bufferedTts = false, ecoMode = false),
+            AudioPlaybackRequest(sound = null, soundVolume = null, tts = "Buffered stream", ttsLanguage = "de-DE"),
+            defaultConfig(bufferedTts = true, ecoMode = false),
         )
-        assertEquals(listOf(Triple("Direct stream", "de-DE", false)), tts.spoken)
+        assertEquals(listOf(Triple("Buffered stream", "de-DE", true)), tts.spoken)
 
         assertEquals(
             Locale.forLanguageTag("de-DE"),

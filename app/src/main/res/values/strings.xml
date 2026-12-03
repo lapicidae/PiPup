@@ -192,6 +192,7 @@
     <!-- %1$s: App Name -->
     <string name="settings_update_style_pipup">%1$s Overlay</string>
     <string name="settings_update_style_toast">Toast (Mini-Popup)</string>
+    <string name="settings_update_style_interactive_popup">Interactive Popup (stays open)</string>
     <string name="settings_update_found_indicator">Update Available!</string>
     <string name="settings_update_repeat">Repeat notification</string>
     <string name="settings_update_repeat_desc">Reminds you on every check until the update is installed.</string>
@@ -268,7 +269,7 @@
     <string name="settings_audio_extend_duration_tts">Keep Popup Open During TTS</string>
     <string name="settings_audio_extend_duration_tts_desc">Extend popup display duration automatically until Text-to-Speech finishes speaking.</string>
     <string name="settings_audio_buffered_tts">Buffered TTS Playback</string>
-    <string name="settings_audio_buffered_tts_desc">Pre-render speech via MediaPlayer to avoid crackling and dropouts. Disable for direct low-latency streaming.</string>
+    <string name="settings_audio_buffered_tts_desc">Pre-render speech via MediaPlayer before playback. Enable if your TV has crackling or audio dropouts.</string>
     <string name="settings_audio_test_tts">Test Text-to-Speech</string>
     <string name="settings_audio_test_tts_sample">PiPup audio and speech output is working.</string>
     <string name="settings_audio_open_tts_settings">System TTS Settings</string>

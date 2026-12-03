@@ -171,6 +171,9 @@ Returns a detailed report on system permissions and intent resolution for troubl
 `POST /update`
 Triggers an immediate check for updates and starts the background installation process.
 
+- **Query Parameters:**
+    - `notify=true`: Checks for updates and displays the configured update notification according to `updateNotificationStyle` (`0`: silent, `1`: default PiPup overlay, `2`: toast, `3`: persistent interactive overlay with `duration = 0`) instead of downloading and installing automatically.
+
 ---
 
 ## 4. Application Settings

@@ -192,6 +192,7 @@
     <!-- %1$s: App-Name -->
     <string name="settings_update_style_pipup">%1$s Overlay</string>
     <string name="settings_update_style_toast">Toast (Mini-Popup)</string>
+    <string name="settings_update_style_interactive_popup">Interaktives Popup (bleibt offen)</string>
     <string name="settings_update_found_indicator">Update verfügbar!</string>
     <string name="settings_update_repeat">Benachrichtigung wiederholen</string>
     <string name="settings_update_repeat_desc">Erinnert bei jeder Prüfung, bis das Update installiert ist.</string>
@@ -268,7 +269,7 @@
     <string name="settings_audio_extend_duration_tts">Popup während TTS offen halten</string>
     <string name="settings_audio_extend_duration_tts_desc">Verlängert die Anzeigedauer automatisch, bis die Sprachausgabe abgeschlossen ist.</string>
     <string name="settings_audio_buffered_tts">Gepufferte TTS-Wiedergabe</string>
-    <string name="settings_audio_buffered_tts_desc">Rendert Sprache vorab über den MediaPlayer gegen Knacken und Aussetzer. Deaktivieren für direktes Streaming.</string>
+    <string name="settings_audio_buffered_tts_desc">Rendert Sprache vorab über den MediaPlayer. Aktivieren, falls der TV Knacken oder Aussetzer hat.</string>
     <string name="settings_audio_test_tts">Sprachausgabe testen</string>
     <string name="settings_audio_test_tts_sample">PiPup Audio- und Sprachausgabe funktioniert.</string>
     <string name="settings_audio_open_tts_settings">System-TTS-Einstellungen</string>

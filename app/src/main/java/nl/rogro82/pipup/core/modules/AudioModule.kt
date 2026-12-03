@@ -48,6 +48,8 @@ class AudioModule(
         const val VOLUME_MAX_PERCENT = 100
         /** Default notification sound volume in percent (`100`, matching device volume). */
         const val DEFAULT_VOLUME_PERCENT = 100
+        /** Default value for buffered TTS playback (`false` = direct low-latency streaming). */
+        const val DEFAULT_TTS_BUFFERED_PLAYBACK = false
         /** SeekBar maximum progress (`0..20` mapping to `0..100%` in 5% steps). */
         const val VOLUME_SEEKBAR_MAX = VOLUME_MAX_PERCENT / VOLUME_STEP_PERCENT
         private const val AUDIO_MENU_PRIORITY = 76
@@ -109,7 +111,7 @@ class AudioModule(
             duckingEnabled = settings.getModuleSetting(id, KEY_AUDIO_DUCKING, true),
             defaultVolume = volumePercent / VOLUME_MAX_PERCENT.toFloat(),
             ecoMode = settings.getModuleMode(id) == ModuleMode.ECO,
-            bufferedTts = settings.getModuleSetting(id, KEY_TTS_BUFFERED_PLAYBACK, true),
+            bufferedTts = settings.getModuleSetting(id, KEY_TTS_BUFFERED_PLAYBACK, DEFAULT_TTS_BUFFERED_PLAYBACK),
         )
         return audioEngine.play(
             request = AudioPlaybackRequest(
@@ -145,7 +147,7 @@ class AudioModule(
             type = SettingType.BOOLEAN,
             labelRes = R.string.settings_audio_buffered_tts,
             descriptionRes = R.string.settings_audio_buffered_tts_desc,
-            defaultValue = true,
+            defaultValue = DEFAULT_TTS_BUFFERED_PLAYBACK,
         ),
         ModuleSettingDefinition(
             key = KEY_AUDIO_DUCKING,

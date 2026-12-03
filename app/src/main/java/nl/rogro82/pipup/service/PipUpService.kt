@@ -630,9 +630,9 @@ class PipUpService : Service() {
     fun handleButtonClick(props: PopupProps, btn: PopupProps.Button, slotKey: String? = null) {
         val targetId = props.id ?: slotKey
         Log.i(TAG, "Popup button pressed: ${btn.id} (${btn.label}) for popup $targetId")
-        if (btn.id == "install" || btn.id == "confirm_install") {
+        if (btn.id == UpdateManager.BTN_INSTALL_ID) {
             if (props.isInternalUpdateAction || notificationManager.isInternalUpdate(targetId ?: "")) {
-                UpdateManager(this).resumePendingUpdate()
+                UpdateManager(this).triggerPopupInstall()
             } else {
                 Log.w(TAG, "Rejecting unauthorized external install button action for popup id: $targetId")
             }

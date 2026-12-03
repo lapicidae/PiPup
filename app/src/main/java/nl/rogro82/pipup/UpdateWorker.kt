@@ -24,17 +24,11 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val result = updateManager.checkForUpdates(includeBeta)
             result.fold(
                 onSuccess = { release ->
-                    if (release != null) {
-                        appSettings.updateAvailableTag = release.tagName
-                        appSettings.lastUpdateCheck = System.currentTimeMillis()
-
-                        if (appSettings.updateRepeat || appSettings.lastNotifiedTag != release.tagName) {
-                            updateManager.showUpdateNotification(release)
-                            appSettings.lastNotifiedTag = release.tagName
-                        }
-                    } else {
-                        appSettings.updateAvailableTag = ""
-                        appSettings.lastUpdateCheck = System.currentTimeMillis()
+                    updateManager.recordCheckResult(release)
+                    val shouldNotify = release != null &&
+                        (appSettings.updateRepeat || appSettings.lastNotifiedTag != release.tagName)
+                    if (shouldNotify) {
+                        updateManager.showUpdateNotification(release)
                     }
                     Result.success()
                 },

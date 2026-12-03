@@ -259,8 +259,8 @@ class AppSettings(context: Context) {
     var updateChannel by IntPref("update_channel", -1)
     /** The frequency of update checks. */
     var updateInterval by IntPref("update_interval", 4)
-    /** The style of update notifications. */
-    var updateNotificationStyle by IntPref("update_notification_style", 1)
+    /** The style of update notifications (0: Silent, 1: Popup, 2: Toast, 3: Interactive Popup). */
+    var updateNotificationStyle by IntPref("update_notification_style", UPDATE_STYLE_POPUP)
     /** The timestamp of the last successful update check. */
     var lastUpdateCheck by LongPref("last_update_check", 0L)
     /** The tag name of the latest available update found. */
@@ -440,7 +440,7 @@ class AppSettings(context: Context) {
                 moduleModes = emptyMap(),
                 updateChannel = 0,
                 updateInterval = DEFAULT_UPDATE_INTERVAL,
-                updateNotificationStyle = 1,
+                updateNotificationStyle = UPDATE_STYLE_POPUP,
                 lastUpdateCheck = 0L,
                 updateAvailableTag = "",
                 updateRepeat = false,
@@ -659,7 +659,7 @@ class AppSettings(context: Context) {
 
         updateChannel = data.updateChannel.coerceIn(-1, 1)
         updateInterval = data.updateInterval.coerceIn(0, MAX_UPDATE_INTERVAL)
-        updateNotificationStyle = data.updateNotificationStyle.coerceIn(0, 2)
+        updateNotificationStyle = normalizeUpdateNotificationStyle(data.updateNotificationStyle)
         lastUpdateCheck = data.lastUpdateCheck
         updateAvailableTag = data.updateAvailableTag
         updateRepeat = data.updateRepeat
@@ -905,11 +905,26 @@ class AppSettings(context: Context) {
         private const val MAX_MEDIA_TIMEOUT_SEC = 60
         private const val MAX_MEDIA_RETRIES = 10
         private const val MAX_BUFFER_MS = 10_000
+        /** Update notification style: silent (main menu indicator only). */
+        const val UPDATE_STYLE_SILENT = 0
+        /** Update notification style: PiPup overlay using default popup duration. */
+        const val UPDATE_STYLE_POPUP = 1
+        /** Update notification style: system toast message. */
+        const val UPDATE_STYLE_TOAST = 2
+        /** Update notification style: persistent interactive PiPup overlay (`duration = 0`). */
+        const val UPDATE_STYLE_INTERACTIVE_POPUP = 3
         private const val MAX_UPDATE_INTERVAL = 4
         private const val HEX_LEN_SHORT = 4
         private const val HEX_LEN_RGB = 7
         private const val HEX_LEN_ARGB = 9
         private const val HEX_DIGITS_ARGB = 8
+
+        /**
+         * Clamps an update notification style index into the valid
+         * `[UPDATE_STYLE_SILENT, UPDATE_STYLE_INTERACTIVE_POPUP]` range.
+         */
+        internal fun normalizeUpdateNotificationStyle(style: Int): Int =
+            style.coerceIn(UPDATE_STYLE_SILENT, UPDATE_STYLE_INTERACTIVE_POPUP)
 
         /**
          * Normalizes a webhook heartbeat interval in seconds (`0` disables the heartbeat; positive

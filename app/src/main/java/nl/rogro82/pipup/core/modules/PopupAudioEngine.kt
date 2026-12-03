@@ -19,7 +19,7 @@ data class AudioPlaybackConfig(
     val duckingEnabled: Boolean,
     val defaultVolume: Float,
     val ecoMode: Boolean,
-    val bufferedTts: Boolean = true,
+    val bufferedTts: Boolean = AudioModule.DEFAULT_TTS_BUFFERED_PLAYBACK,
 )
 
 /**
@@ -58,7 +58,12 @@ interface TtsBackend {
      * Speaks [text] in optional BCP-47 [language], invoking [onFinished] once on completion or failure.
      * When [buffered] is true, implementations may pre-render speech before playback to avoid underruns.
      */
-    fun speak(text: String, language: String?, buffered: Boolean = true, onFinished: () -> Unit)
+    fun speak(
+        text: String,
+        language: String?,
+        buffered: Boolean = AudioModule.DEFAULT_TTS_BUFFERED_PLAYBACK,
+        onFinished: () -> Unit,
+    )
 
     /** Stops any ongoing speech without tearing down the engine. */
     fun stop()

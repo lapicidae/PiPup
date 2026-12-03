@@ -166,42 +166,57 @@ class UpdateManager(context: Context) {
     }
 
     /**
-     * Displays an update notification according to the user's preference (Popup or Toast).
+     * Persists the timestamp and available release tag from a completed update check.
+     */
+    fun recordCheckResult(release: GitHubRelease?) {
+        val appSettings = PiPupApp.settings
+        appSettings.lastUpdateCheck = System.currentTimeMillis()
+        appSettings.updateAvailableTag = release?.tagName ?: ""
+    }
+
+    /**
+     * Displays an update notification according to the user's preference (Popup, Toast, or Interactive Popup).
      */
     fun showUpdateNotification(release: GitHubRelease) {
+        lastAvailableRelease = release
         val appSettings = PiPupApp.settings
         when (appSettings.updateNotificationStyle) {
-            1 -> showPiPupPopup(release)
-            2 -> showToastNotification(release)
+            AppSettings.UPDATE_STYLE_POPUP -> showPiPupPopup(release, persistent = false)
+            AppSettings.UPDATE_STYLE_TOAST -> showToastNotification(release)
+            AppSettings.UPDATE_STYLE_INTERACTIVE_POPUP -> showPiPupPopup(release, persistent = true)
         }
+        appSettings.lastNotifiedTag = release.tagName
     }
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    private fun showPiPupPopup(release: GitHubRelease) {
+    private fun showPiPupPopup(release: GitHubRelease, persistent: Boolean) {
         val appSettings = PiPupApp.settings
-        val appName = appContext.getString(R.string.app_name)
-        val props = PopupProps(
-            id = CONFIRM_POPUP_ID,
-            title = appContext.getString(R.string.notification_update_title, appName),
-            message = appContext.getString(R.string.notification_update_msg, release.tagName),
-            duration = 10,
-            position = appSettings.positionIndex,
-            backgroundColor = appSettings.getFullBackgroundColor(),
-            titleSize = appSettings.titleSize,
-            titleColor = appSettings.titleColor,
-            messageSize = appSettings.messageSize,
-            messageColor = appSettings.messageColor,
-            borderRadius = appSettings.borderRadius,
-            borderWidth = appSettings.borderWidth,
-            borderColor = appSettings.borderColor,
-            titleAlignment = appSettings.titleAlignment,
-            messageAlignment = appSettings.messageAlignment,
-            mediaPosition = appSettings.mediaPosition,
-            animationType = appSettings.animationType,
-            animationDuration = appSettings.animationDuration,
-            animationExit = appSettings.animationExit,
-            buttons = listOf(PopupProps.Button("install", appContext.getString(R.string.settings_update_install))),
-            isInternalUpdateAction = true
+        val localizedContext = appContext.getLocalizedContext(appSettings.language)
+        val appName = localizedContext.getString(R.string.app_name)
+        val installButton = PopupProps.Button(
+            BTN_INSTALL_ID,
+            localizedContext.getString(R.string.settings_update_install),
+        )
+        val buttons = if (persistent) {
+            listOf(
+                installButton,
+                PopupProps.Button(BTN_DISMISS_ID, localizedContext.getString(android.R.string.cancel)),
+            )
+        } else {
+            listOf(installButton)
+        }
+        val props = appSettings.applyDefaults(
+            PopupProps(
+                id = CONFIRM_POPUP_ID,
+                title = localizedContext.getString(R.string.notification_update_title, appName),
+                message = localizedContext.getString(R.string.notification_update_msg, release.tagName),
+                duration = resolvePopupDuration(persistent),
+                position = appSettings.positionIndex,
+                buttons = buttons,
+                buttonsInline = persistent,
+                dismissOnBack = false,
+                isInternalUpdateAction = true,
+            ),
         )
 
         val serviceInstance = PipUpService.getInstance()
@@ -218,13 +233,53 @@ class UpdateManager(context: Context) {
     }
 
     private fun showToastNotification(release: GitHubRelease) {
-        appContext.showToast(appContext.getString(R.string.notification_update_msg, release.tagName), true)
+        val localizedContext = appContext.getLocalizedContext(PiPupApp.settings.language)
+        appContext.showToast(localizedContext.getString(R.string.notification_update_msg, release.tagName), true)
+    }
+
+    /**
+     * Handles an authorized install button press from an internal update popup.
+     * Resumes a pending download if one exists, otherwise starts downloading the available release.
+     */
+    fun triggerPopupInstall() {
+        val appSettings = PiPupApp.settings
+        val cached = lastAvailableRelease?.takeIf { isNewer(appContext, it.tagName) }
+        when {
+            appSettings.pendingUpdateId != -1L -> resumePendingUpdate()
+            cached != null -> startDownloadWithToast(cached)
+            else -> fetchAndStartDownload(appSettings.updateChannel == 1)
+        }
+    }
+
+    private fun startDownloadWithToast(release: GitHubRelease) {
+        if (downloadAndInstall(release, silent = false)) {
+            val localizedContext = appContext.getLocalizedContext(PiPupApp.settings.language)
+            appContext.showToast(localizedContext.getString(R.string.settings_update_downloading), true)
+        }
+    }
+
+    private fun fetchAndStartDownload(includeBeta: Boolean) {
+        val scope = (appContext as? PiPupApp)?.applicationScope ?: kotlinx.coroutines.MainScope()
+        scope.launch(Dispatchers.Main) {
+            appContext.showToast(appContext.getString(R.string.settings_update_verifying))
+            checkForUpdates(includeBeta).onSuccess { release ->
+                if (release != null) {
+                    lastAvailableRelease = release
+                    startDownloadWithToast(release)
+                } else {
+                    appContext.showToast(appContext.getString(R.string.settings_update_no_longer_available), true)
+                }
+            }.onFailure { err ->
+                appContext.showToast(appContext.getString(R.string.settings_update_error, err.message), true)
+            }
+        }
     }
 
     /**
      * Enqueues a download for the suitable APK from the release and prepares for installation.
+     * @return `true` if a suitable APK download was enqueued, `false` otherwise.
      */
-    fun downloadAndInstall(release: GitHubRelease, silent: Boolean = true) {
+    fun downloadAndInstall(release: GitHubRelease, silent: Boolean = true): Boolean {
         val appSettings = PiPupApp.settings
         appSettings.pendingUpdateSilent = silent
         val isBetaChannel = appSettings.updateChannel == 1
@@ -248,7 +303,7 @@ class UpdateManager(context: Context) {
 
         if (asset == null) {
             Log.e("UpdateManager", "No suitable APK found in release ${release.tagName}")
-            return
+            return false
         }
 
         // Clean up old download if it exists
@@ -275,6 +330,7 @@ class UpdateManager(context: Context) {
         appSettings.pendingUpdateTagName = release.tagName
 
         Log.i("UpdateManager", "Update download enqueued. ID: $downloadId, Asset: ${asset.name}")
+        return true
     }
 
     /**
@@ -511,6 +567,10 @@ class UpdateManager(context: Context) {
     /** Static update status, version comparison, and configuration constants. */
     companion object {
         const val CONFIRM_POPUP_ID = "pipup_update_confirm"
+        /** Action button ID used on internal update popups to trigger installation. */
+        const val BTN_INSTALL_ID = "install"
+        /** Action button ID used on persistent update popups to dismiss without installing. */
+        const val BTN_DISMISS_ID = "dismiss"
 
         private const val REPO_URL = "https://api.github.com/repos/lapicidae/PiPup/releases"
         private const val INSTALL_ACTION = "${PiPupApp.APP_PACKAGE}.INSTALL_RESULT"
@@ -518,6 +578,7 @@ class UpdateManager(context: Context) {
         private const val HTTP_TIMEOUT_MS = 10_000
         private const val MIN_APK_SIZE_BYTES = 100L * 1024L
 
+        @Volatile private var lastAvailableRelease: GitHubRelease? = null
         @Volatile var latestVersion: String? = null
             private set
         @Volatile var lastCheckedAt: Long = 0L
@@ -525,6 +586,12 @@ class UpdateManager(context: Context) {
         @Volatile var lastError: String? = null
             private set
         @Volatile private var installStartedAt: Long = 0L
+
+        /** Returns `0` for persistent interactive update popups or [defaultDuration] otherwise. */
+        internal fun resolvePopupDuration(
+            persistent: Boolean,
+            defaultDuration: Int = PopupProps.DEFAULT_DURATION_SEC,
+        ): Int = if (persistent) 0 else defaultDuration
 
         var isInstalling: Boolean
             get() = installStartedAt != 0L &&
