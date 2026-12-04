@@ -95,6 +95,7 @@ PiPup uses an embedded webserver (NanoHTTPD) which runs on port 7979.
 
 You can send notifications either as an **application/json** payload (for external media URLs) or as **multipart/form-data** (to upload a local image file).  
 For a detailed list of all endpoints and response formats, please refer to the [Full API Reference](docs/api.md).
+For known device quirks (such as Amlogic hardware decoders), background stability tips, and common issues, see [Troubleshooting & FAQ](docs/troubleshooting.md).
 
 | _Property_        | _Value_                                     |
 | ----------------- | ------------------------------------------- |
@@ -138,6 +139,7 @@ For a detailed list of all endpoints and response formats, please refer to the [
 
 For JSON payloads, the `media` object supports 4 types:
 
+<!-- prettier-ignore -->
 ```json
 {
 "image": { "uri": "...", "width": 480, "cache": true, "scale": true },                      "//comment_im": "cache and scale are optional",

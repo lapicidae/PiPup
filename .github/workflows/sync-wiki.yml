@@ -1,0 +1,38 @@
+# ====================================================================
+# GitHub Actions Workflow: Sync Docs to Wiki
+# Purpose: Mirrors the `docs/` directory into the GitHub Wiki so `docs/`
+#          remains the single source of truth for all documentation.
+# ====================================================================
+
+name: Sync Docs to Wiki
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/sync-wiki.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-wiki
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  sync-wiki:
+    name: Publish docs/ to GitHub Wiki
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Publish docs to GitHub Wiki
+        uses: Andrew-Chen-Wang/github-wiki-action@v5
+        with:
+          path: docs
+          preprocess: true
+          disable-empty-commits: true

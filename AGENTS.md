@@ -35,6 +35,9 @@ Before proposing architectural changes, adding new features, or implementing mod
 - **[Architecture Overview](docs/architecture.md)**: Design principles and component interactions.
 - **[Module Development Guide](docs/module-development.md)**: Blueprint and recipe for adding new modular features.
 - **[HTTP API Reference](docs/api.md)**: Precision specification for remote requests.
+- **[Troubleshooting & FAQ](docs/troubleshooting.md)**: Known hardware quirks (e.g. Amlogic SoCs), background reliability, and Android TV permission workarounds.
+
+> **Wiki Sync (Single Source of Truth):** `docs/` is automatically mirrored to the GitHub Wiki by `.github/workflows/sync-wiki.yml`. When adding or renaming pages in `docs/`, update `docs/README.md` and `docs/_Sidebar.md` as well, and use full GitHub URLs instead of `../` relative links when referencing files outside `docs/`.
 
 ## Testing & Verification
 
