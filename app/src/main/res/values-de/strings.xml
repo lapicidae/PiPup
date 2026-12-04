@@ -140,7 +140,7 @@
     <string name="settings_video_decoder_software">Software (CPU)</string>
     <string name="settings_video_decoder_hardware">Hardware (GPU)</string>
     <string name="settings_service_keep_alive">Dienst-Keep-Alive</string>
-    <string name="settings_service_keep_alive_desc">Hält den Hintergrunddienst bei eingeschaltetem Bildschirm reaktionsbereit und startet ihn automatisch neu, falls das System ihn beendet. Kein Dauer-Overlay oder WakeLock.</string>
+    <string name="settings_service_keep_alive_desc">Hält den Hintergrunddienst bei eingeschaltetem Bildschirm reaktionsbereit und startet ihn automatisch neu, falls das System ihn beendet.</string>
 
     <!-- Experten-Tools, Medien-Ladeverhalten & Migration -->
     <string name="settings_migration">Migration &amp; Synchronisation</string>
