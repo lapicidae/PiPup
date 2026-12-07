@@ -23,6 +23,8 @@ import com.bumptech.glide.Glide
 import nl.rogro82.pipup.PiPupApp
 import nl.rogro82.pipup.PopupProps
 import nl.rogro82.pipup.R
+import nl.rogro82.pipup.core.RtspDiagnostics
+import nl.rogro82.pipup.core.RtspPlaybackPolicy
 import nl.rogro82.pipup.databinding.PopupBinding
 import nl.rogro82.pipup.dpToPx
 import nl.rogro82.pipup.parseColorOrDefault
@@ -68,6 +70,10 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
             onFirstFrame?.invoke(firstFrameMs)
             revealLiveBadge()
         }
+        override fun onMediaErrorOccurred(error: String) {
+            lastMediaError = error
+            onMediaError?.invoke(error)
+        }
     }
 
     private var mediaCallbackInstance: MediaCallback? = null
@@ -91,6 +97,7 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
     private var isReadyCalled = false
     private var isCleanedUp = false
     private var lastMediaError: String? = null
+    private var activeMediaTimeoutSec: Int = 0
     private var liveBadgeRevealed = false
     private var progressTicker: Runnable? = null
     private var activeIconKey: String? = null
@@ -102,8 +109,11 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
 
     private val timeoutRunnable = Runnable {
         if (!isReadyCalled) {
-            Log.w("PopupView", "Media loading timed out, showing placeholder (last error: $lastMediaError)")
-            showPlaceholder(lastMediaError ?: context.getString(R.string.media_error_timeout))
+            val diagnostic = mediaRendererInstance?.getTimeoutDiagnostic(activeMediaTimeoutSec)
+            val errorMessage = diagnostic ?: lastMediaError ?: context.getString(R.string.media_error_timeout)
+            Log.w("PopupView", "Media loading timed out ($errorMessage, last error: $lastMediaError)")
+            lastMediaError = errorMessage
+            showPlaceholder(errorMessage)
             notifyReady()
         }
     }
@@ -331,6 +341,9 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
     }
 
     private fun beautifyErrorMessage(rawError: String): String {
+        if (RtspDiagnostics.isDetailedRtspMessage(rawError)) {
+            return rawError
+        }
         return when {
             rawError.contains("codecs not matched", ignoreCase = true) ->
                 context.getString(R.string.media_error_codec_mismatch)
@@ -586,6 +599,7 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
         val container = binding.popupMediaContainer
         isReadyCalled = false
         liveBadgeRevealed = false
+        lastMediaError = null
         mainHandler.removeCallbacks(timeoutRunnable)
 
         binding.popupLiveBadge.animate().cancel()
@@ -597,6 +611,7 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
 
         container.isVisible = props.hasMedia
         if (!props.hasMedia) {
+            activeMediaTimeoutSec = 0
             frame.isVisible = false
             mediaRendererInstance?.cleanup()
             frame.removeAllViews()
@@ -608,7 +623,11 @@ class PopupView(context: Context, var props: PopupProps) : FrameLayout(context) 
             return
         }
 
-        val timeoutSec = settings.mediaTimeout
+        val timeoutSec = RtspPlaybackPolicy.effectiveMediaTimeoutSec(
+            props.resolveEffectiveMedia(),
+            settings.mediaTimeout,
+        )
+        activeMediaTimeoutSec = timeoutSec
         if (timeoutSec > 0) {
             mainHandler.postDelayed(timeoutRunnable, timeoutSec * MS_PER_SECOND)
         }

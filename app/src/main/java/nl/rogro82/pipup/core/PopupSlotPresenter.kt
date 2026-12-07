@@ -212,7 +212,7 @@ internal class PopupSlotPresenter(
                     host.checkIdleAndCleanupOverlay()
                 }
             }
-        }, shown.prepToken, SystemClock.uptimeMillis() + PREP_TIMEOUT_MS)
+        }, shown.prepToken, SystemClock.uptimeMillis() + resolvePrepTimeoutMs(props))
 
         view.readyListener = object : PopupView.ReadyListener {
             override fun onReady() {
@@ -578,6 +578,17 @@ internal class PopupSlotPresenter(
         if (props.dismissScreensaver && PipUpService.getInstance()?.isDreaming == true) {
             PowerController.wake(context)
         }
+    }
+
+    private fun resolvePrepTimeoutMs(props: PopupProps): Long {
+        val effectiveMediaTimeoutSec = RtspPlaybackPolicy.effectiveMediaTimeoutSec(
+            props.resolveEffectiveMedia(),
+            PiPupApp.settings.mediaTimeout,
+        )
+        return maxOf(
+            PREP_TIMEOUT_MS,
+            effectiveMediaTimeoutSec * MS_PER_SECOND + RtspPlaybackPolicy.PREP_TIMEOUT_BUFFER_MS,
+        )
     }
 
     companion object {

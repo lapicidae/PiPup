@@ -167,6 +167,9 @@ class MediaRenderer(
 
         /** Reports elapsed time in milliseconds until the first stream frame rendered. */
         fun onFirstFrameRendered(firstFrameMs: Long)
+
+        /** Reports a media error for telemetry and timeout fallback diagnostics. */
+        fun onMediaErrorOccurred(error: String)
     }
 
     internal val appContext: Context = context.applicationContext
@@ -415,6 +418,10 @@ class MediaRenderer(
     fun updateWhepVideoFit(videoFit: String) {
         webRendererInstance?.updateWhepVideoFit(videoFit)
     }
+
+    /** Returns an informative timeout diagnostic message if the active video renderer is streaming RTSP. */
+    fun getTimeoutDiagnostic(timeoutSec: Int): String? =
+        videoRendererInstance?.buildTimeoutDiagnostic(timeoutSec)
 
     private fun resolveRequestedCaps(media: PopupProps.Media?) {
         if (media == null) {

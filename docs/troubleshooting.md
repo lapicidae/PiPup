@@ -27,6 +27,15 @@ Devices powered by Amlogic SoCs (for example **Chromecast with Google TV (`sabri
 
 **Fix:** Keep **Settings → Performance → Streaming → Video Decoder** on **Auto** (which detects Amlogic automatically and switches to software decoding) or force **Software (CPU)** (`"videoDecoderMode": "software"` via `POST /settings`).
 
+### Slow-waking RTSP cameras (`go2rtc`, battery cameras) time out or fail during startup
+
+**Symptom:** Battery-powered cameras proxied via `go2rtc` take several seconds to wake up, send a single pre-roll still frame before pausing, return transient `404`/`503` responses, or fail on an unsupported RTSP audio track.
+
+**Built-in RTSP Resilience & Diagnostics:**
+- **Wake-up headroom:** For RTSP URIs (`rtsp://`, `rtsps://`, `rtspt://`), PiPup applies an instant-start buffer profile, enforces an effective minimum `mediaTimeout` of **20 seconds** (whenever `mediaTimeout > 0`), and uses a **5-second** TCP connect timeout so unreachable hosts fail quickly.
+- **Automatic recovery:** Transient startup errors (`404`, `503`, early `EOFException`, socket timeouts, or mid-stream `STATE_ENDED`) are retried with bounded backoff up to `mediaRetries`. TCP transport falls back to UDP on RTSP `461` (*Unsupported Transport*), and audio track failures automatically retry with audio disabled.
+- **Actionable `mediaError` diagnostics:** On failure or timeout, `/state` (`lastPopup.mediaError`) and the popup placeholder show the transport protocol (`TCP`/`UDP`), playback state, RTSP status code or root cause, and negotiated track codecs (with any `user:pass@` credentials redacted).
+
 ---
 
 ## 2. Background Service Reliability & Wake-Up Latency
