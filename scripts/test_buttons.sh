@@ -149,7 +149,7 @@ EOF
   printf "\n%b[STATE] Fetching current overlay state from /state...%b\n" "${CLR_HEADER}" "${CLR_RESET}"
   state_json=$(curl -s --connect-timeout 3 --max-time 5 "${endpoint_base}/state" || printf "{}")
 
-  if echo "${state_json}" | grep -q '"id":"btn_popup_top_right"'; then
+  if grep -q '"id":"btn_popup_top_right"' <<< "${state_json}"; then
     printf "%b  [OK] Multiple button popups verified active in /state JSON.%b\n" "${CLR_SUCCESS}" "${CLR_RESET}"
   else
     printf "%b  [WARNING] Could not confirm active status in /state payload.%b\n" "${CLR_WARNING}" "${CLR_RESET}"

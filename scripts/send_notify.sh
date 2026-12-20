@@ -912,7 +912,7 @@ EOF
 
       "${run_cmd[@]}" >/dev/null
 
-      if ! docker ps --filter "name=^/${container_name}$" --format '{{.Names}}' | grep -qx "${container_name}"; then
+      if ! grep -qx "${container_name}" < <(docker ps --filter "name=^/${container_name}$" --format '{{.Names}}'); then
         printf '[SYSTEM] Failed to start container (%s).\n' "${ENGINE_IMAGE}" >&2
         docker logs "${container_name}" 2>&1 || true
         return 1
@@ -956,7 +956,7 @@ EOF
         state_data=$(cat "${WHEP_STATE_FILE}" 2>/dev/null || printf '')
         local c_pid="${state_data%:*}"
         if [[ -n "${c_pid}" ]]; then
-          if docker logs "webrtc_pipup_${c_pid}" 2>&1 | grep -q "stream is available and online"; then
+          if grep -q "stream is available and online" < <(docker logs "webrtc_pipup_${c_pid}" 2>&1); then
             live=true
             break
           fi
@@ -1653,7 +1653,7 @@ main() {
   if [[ "${target_ip}" =~ ^(localhost|127\.0\.0\.1)$ ]]; then
     if ! (printf '' > "/dev/tcp/127.0.0.1/${PORT}") >/dev/null 2>&1; then
        printf "[SYSTEM] Port %s closed. Attempting auto-forward... " "${PORT}"
-       if command -v adb >/dev/null 2>&1 && adb devices | grep -q "device$"; then
+       if command -v adb >/dev/null 2>&1 && grep -q "device$" < <(adb devices); then
           adb forward "tcp:${PORT}" "tcp:${PORT}" >/dev/null 2>&1 && printf "OK\n" || printf "FAILED\n"
        else
           printf "FAILED (No device found)\n"
