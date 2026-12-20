@@ -102,7 +102,7 @@ class AudioModuleTest {
         val module = AudioModule()
         assertEquals(AudioModule.MODULE_ID, module.id)
         assertEquals(listOf(ModuleMode.OFF, ModuleMode.ECO, ModuleMode.ON), module.supportedModes)
-        assertEquals(ModuleMode.ECO, module.defaultMode)
+        assertEquals(ModuleMode.ON, module.defaultMode)
         assertTrue(module.isUserConfigurable)
 
         val meta = module.getSettingsMetadata()
@@ -117,6 +117,7 @@ class AudioModuleTest {
         )
         val resourceMode = meta.first { it.key == "resource_mode" }
         assertEquals(SettingCategory.PERFORMANCE, resourceMode.category)
+        assertEquals("performance", resourceMode.defaultValue)
         assertTrue(meta.filter { it.key != "resource_mode" }.all { it.category == null })
         assertEquals(
             AudioModule.DEFAULT_TTS_BUFFERED_PLAYBACK,

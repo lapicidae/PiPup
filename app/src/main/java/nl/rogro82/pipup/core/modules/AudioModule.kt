@@ -15,9 +15,9 @@ import nl.rogro82.pipup.core.SettingType
 /**
  * Optional module responsible for popup notification sounds and Text-to-Speech announcements.
  *
- * In [ModuleMode.ECO] (default), the TTS engine is initialized strictly on demand and shut down
- * immediately after speech completes to preserve RAM. In [ModuleMode.ON] (Performance), the TTS
- * engine stays warm for low-latency announcements.
+ * In [ModuleMode.ON] (Performance, default), the TTS engine stays warm for low-latency
+ * announcements. In [ModuleMode.ECO], the TTS engine is initialized strictly on demand and shut
+ * down immediately after speech completes to preserve RAM.
  */
 class AudioModule(
     private val engineFactory: (Context) -> PopupAudioEngine = { ctx ->
@@ -59,7 +59,7 @@ class AudioModule(
     override val nameRes: Int = R.string.settings_module_audio
     override val descriptionRes: Int = R.string.settings_module_audio_desc
     override val supportedModes: List<ModuleMode> = listOf(ModuleMode.OFF, ModuleMode.ECO, ModuleMode.ON)
-    override val defaultMode: ModuleMode = ModuleMode.ECO
+    override val defaultMode: ModuleMode = ModuleMode.ON
     override val isUserConfigurable: Boolean = true
     override val supportedRoutes: List<String> = emptyList()
 
@@ -161,7 +161,7 @@ class AudioModule(
             type = SettingType.STRING_SELECT,
             labelRes = R.string.settings_module_audio_resource_mode,
             descriptionRes = R.string.settings_module_audio_resource_mode_desc,
-            defaultValue = "eco",
+            defaultValue = "performance",
             options = mapOf(
                 "eco" to R.string.settings_module_media_resource_mode_eco,
                 "performance" to R.string.settings_module_media_resource_mode_performance,
