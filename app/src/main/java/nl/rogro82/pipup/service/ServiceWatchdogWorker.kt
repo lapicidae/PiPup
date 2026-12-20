@@ -14,8 +14,11 @@ import nl.rogro82.pipup.PiPupApp
 import java.util.concurrent.TimeUnit
 
 /**
- * Lightweight periodic [WorkManager] watchdog that restarts [PipUpService] if the OS terminated it
- * while [nl.rogro82.pipup.AppSettings.serviceKeepAlive] is enabled.
+ * Lightweight periodic [WorkManager] watchdog that keeps [PipUpService] and its internal HTTP
+ * server running while [nl.rogro82.pipup.AppSettings.serviceKeepAlive] is enabled.
+ *
+ * Restarts the foreground service if the OS terminated it, or restarts the WebServer if the
+ * service is alive without a listening socket. Returns [Result.retry] when a restart attempt fails.
  */
 @OptIn(UnstableApi::class)
 class ServiceWatchdogWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
@@ -23,17 +26,29 @@ class ServiceWatchdogWorker(context: Context, params: WorkerParameters) : Worker
     override fun doWork(): Result {
         if (!PiPupApp.settings.serviceKeepAlive) {
             schedule(applicationContext, enabled = false)
-        } else if (PipUpService.getInstance() == null) {
-            try {
-                Log.i(TAG, "PipUpService not running; attempting watchdog restart")
-                applicationContext.startForegroundService(Intent(applicationContext, PipUpService::class.java))
-            } catch (e: IllegalStateException) {
-                Log.w(TAG, "Watchdog could not restart PipUpService: ${e.message}")
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Watchdog denied restarting PipUpService: ${e.message}")
-            }
+            return Result.success()
         }
-        return Result.success()
+        val service = PipUpService.getInstance()
+        return when {
+            service == null -> restartService()
+            !service.isWebServerAlive() -> {
+                Log.w(TAG, "PipUpService running without live WebServer; triggering restart")
+                if (service.ensureWebServerRunning()) Result.success() else Result.retry()
+            }
+            else -> Result.success()
+        }
+    }
+
+    private fun restartService(): Result = try {
+        Log.i(TAG, "PipUpService not running; attempting watchdog restart")
+        applicationContext.startForegroundService(Intent(applicationContext, PipUpService::class.java))
+        Result.success()
+    } catch (e: IllegalStateException) {
+        Log.w(TAG, "Watchdog could not restart PipUpService: ${e.message}")
+        Result.retry()
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Watchdog denied restarting PipUpService: ${e.message}")
+        Result.retry()
     }
 
     /** Scheduling helpers for the periodic service watchdog. */

@@ -128,7 +128,8 @@ class PipUpService : Service() {
     @Volatile
     private var activeAudioSlotKey: String? = null
 
-    private lateinit var webServer: WebServer
+    @Volatile private var webServer: WebServer? = null
+    @Volatile private var isDestroyed = false
     /** The notification manager responsible for displaying and queueing popups. */
     val notificationManager by lazy {
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -225,13 +226,66 @@ class PipUpService : Service() {
     private val keepAliveRunnable = object : Runnable {
         override fun run() {
             if (!settings.serviceKeepAlive || !isScreenInteractive()) return
-            // Allocation-free touch of hot service references while the screen is on.
-            if (webServer.isAlive) {
+            // Keep service hot while the screen is on and recover the HTTP server if it stopped.
+            if (ensureWebServerRunning()) {
                 notificationManager.isDisplaying()
             }
             handler.postDelayed(this, KEEP_ALIVE_INTERVAL_MS)
         }
     }
+
+    /** Returns `true` when the internal HTTP server is currently alive and listening. */
+    fun isWebServerAlive(): Boolean = webServer?.isAlive == true
+
+    /**
+     * Ensures the internal HTTP server is running, restarting it with a fresh [WebServer] instance
+     * if it stopped or failed to start previously.
+     *
+     * @return `true` if the server is alive after this call, `false` if starting failed or the service is destroyed.
+     */
+    @Synchronized
+    fun ensureWebServerRunning(): Boolean {
+        val current = webServer
+        return when {
+            isDestroyed -> false
+            current != null && current.isAlive -> true
+            else -> restartWebServer(current)
+        }
+    }
+
+    private fun restartWebServer(previous: WebServer?): Boolean {
+        if (previous != null) {
+            Log.w(TAG, "WebServer is not alive; restarting on port $SERVER_PORT")
+            stopWebServerSafely(previous)
+        }
+        val next = createWebServer()
+        return try {
+            next.start(WEBSERVER_TIMEOUT_MS)
+            webServer = next
+            Log.i(TAG, "WebServer started on port $SERVER_PORT (timeout: ${WEBSERVER_TIMEOUT_MS / MS_PER_SECOND}s)")
+            true
+        } catch (e: IOException) {
+            webServer = null
+            stopWebServerSafely(next)
+            Log.e(TAG, "Failed to start WebServer", e)
+            false
+        }
+    }
+
+    private fun stopWebServerSafely(server: WebServer) {
+        try {
+            server.stop()
+        } catch (_: Exception) {}
+    }
+
+    private fun createWebServer(): WebServer = WebServer(
+        SERVER_PORT,
+        object : WebServer.Handler {
+            override fun handleRequest(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+                return this@PipUpService.handleRequest(session)
+            }
+        },
+    )
 
     private fun isScreenInteractive(): Boolean = powerManager?.isInteractive != false
 
@@ -342,15 +396,6 @@ class PipUpService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
         })
 
-        webServer = WebServer(
-            SERVER_PORT,
-            object : WebServer.Handler {
-                override fun handleRequest(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
-                    return this@PipUpService.handleRequest(session)
-                }
-            },
-        )
-
         // Set temp directory for NanoHTTPD to app's cache to avoid permission issues
         try {
             System.setProperty("java.io.tmpdir", applicationContext.cacheDir.absolutePath)
@@ -361,15 +406,11 @@ class PipUpService : Service() {
 
         Pusher.url = settings.webhook
 
-        try {
-            webServer.start(WEBSERVER_TIMEOUT_MS)
-            Log.i(TAG, "WebServer started on port $SERVER_PORT (timeout: 30s)")
+        if (ensureWebServerRunning()) {
             emit("started")
             rescheduleWebhookHeartbeat()
-            syncKeepAlive()
-        } catch (e: IOException) {
-            Log.e(TAG, "Failed to start WebServer", e)
         }
+        syncKeepAlive()
     }
 
     override fun onDestroy() {
@@ -387,7 +428,11 @@ class PipUpService : Service() {
             unregisterReceiver(screenReceiver)
         } catch (_: Exception) {}
         moduleManager.shutdown()
-        webServer.stop()
+        synchronized(this) {
+            isDestroyed = true
+            webServer?.stop()
+            webServer = null
+        }
         notificationManager.cancelAll()
         super.onDestroy()
     }
