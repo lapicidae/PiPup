@@ -109,7 +109,9 @@ android {
         if (project.hasProperty('projectVersion')) {
             versionName project.getProperty('projectVersion')
         } else {
-            versionName "${libs.versions.pipup.get()}-" + getTimestampName()
+            def basePipupVersion = libs.versions.pipup.get()
+            def timestampSeparator = basePipupVersion.contains('-') ? '.' : '-'
+            versionName "${basePipupVersion}${timestampSeparator}${getTimestampName()}"
         }
 
         buildConfigField "String", "APP_STATUS", "\"${project.findProperty('appStatus') ?: "stable"}\""

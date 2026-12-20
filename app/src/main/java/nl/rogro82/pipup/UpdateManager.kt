@@ -625,17 +625,21 @@ class UpdateManager(context: Context) {
             }
 
             Log.d("UpdateManager", "Comparing remote: $remoteTag with local: $currentVersion")
-            val result = compareVersions(remoteTag.replace("v", ""), currentVersion?.replace("v", "") ?: "0.0.0")
-            return result > 0
+            return compareVersions(remoteTag, currentVersion ?: "0.0.0") > 0
         }
 
         /**
-         * Compares two version strings.
-         * Returns > 0 if v1 > v2, < 0 if v1 < v2, 0 if equal.
+         * Compares two SemVer-like version strings.
+         *
+         * Trims whitespace, strips a leading `v`/`V` prefix and any `+build` metadata, and compares
+         * pre-release tokens split on `.` or `-` (numeric tokens compare numerically and sort below
+         * lexical tokens; stable versions sort above pre-release versions).
+         *
+         * Returns `> 0` if [v1] is newer than [v2], `< 0` if older, or `0` if equal.
          */
         fun compareVersions(v1: String, v2: String): Int {
-            val parts1 = v1.split("-")
-            val parts2 = v2.split("-")
+            val parts1 = normalizeVersion(v1).split("-", limit = 2)
+            val parts2 = normalizeVersion(v2).split("-", limit = 2)
 
             val main1 = parts1[0].split(".").mapNotNull { it.toIntOrNull() }
             val main2 = parts2[0].split(".").mapNotNull { it.toIntOrNull() }
@@ -647,14 +651,42 @@ class UpdateManager(context: Context) {
                 if (n1 != n2) return n1.compareTo(n2)
             }
 
-            val suffix1 = parts1.getOrNull(1)
-            val suffix2 = parts2.getOrNull(1)
+            return comparePreRelease(parts1.getOrNull(1), parts2.getOrNull(1))
+        }
+
+        private fun normalizeVersion(version: String): String =
+            version.trim().removePrefix("v").removePrefix("V").substringBefore("+")
+
+        private fun parsePreReleaseTokens(suffix: String?): List<String> =
+            suffix?.split('.', '-')?.filter { it.isNotEmpty() }.orEmpty()
+
+        private fun comparePreReleaseToken(t1: String, t2: String): Int {
+            val n1 = t1.toLongOrNull()
+            val n2 = t2.toLongOrNull()
+            return when {
+                n1 != null && n2 != null -> n1.compareTo(n2)
+                n1 != null -> -1
+                n2 != null -> 1
+                else -> t1.compareTo(t2)
+            }
+        }
+
+        private fun comparePreRelease(suffix1: String?, suffix2: String?): Int {
+            val tokens1 = parsePreReleaseTokens(suffix1)
+            val tokens2 = parsePreReleaseTokens(suffix2)
 
             return when {
-                suffix1 == null && suffix2 == null -> 0
-                suffix1 == null -> 1
-                suffix2 == null -> -1
-                else -> suffix1.compareTo(suffix2)
+                tokens1.isEmpty() && tokens2.isEmpty() -> 0
+                tokens1.isEmpty() -> 1
+                tokens2.isEmpty() -> -1
+                else -> {
+                    val minLen = minOf(tokens1.size, tokens2.size)
+                    for (i in 0 until minLen) {
+                        val cmp = comparePreReleaseToken(tokens1[i], tokens2[i])
+                        if (cmp != 0) return cmp
+                    }
+                    tokens1.size.compareTo(tokens2.size)
+                }
             }
         }
     }
