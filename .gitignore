@@ -28,6 +28,7 @@ obj/
 
 ### AI & Local Development Artifacts ###
 .artifacts/
+.trace-mcp/
 
 ### Kotlin Artifacts ###
 .kotlin/
